@@ -65,6 +65,7 @@ export default function Home() {
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
   const [showCabinetModal, setShowCabinetModal] = useState<boolean>(false);
+  const [highlightedCabinet, setHighlightedCabinet] = useState<string | null>(null);
   // Orientations individuelles des panneaux dans le plan de coupe (vertical / horizontal)
   const [panelOrientations, setPanelOrientations] = useState<
     Record<string, 'vertical' | 'horizontal'>
@@ -957,6 +958,14 @@ export default function Home() {
               isCabinetModalOpen={showCabinetModal}
               onOpenCabinetModal={() => setShowCabinetModal(true)}
               onCloseCabinetModal={() => setShowCabinetModal(false)}
+              highlightedCabinet={highlightedCabinet}
+              onToggleHighlightCabinet={(cab) =>
+                setHighlightedCabinet((prev) =>
+                  prev && prev.trim().toLowerCase() === cab.trim().toLowerCase()
+                    ? null
+                    : cab
+                )
+              }
               onRequestOptimize={(updatedItems) =>
                 handleOptimize(updatedItems || cutItems)
               }
@@ -988,6 +997,14 @@ export default function Home() {
                   panels={optimizationResult.panels}
                   kerf={settings.kerf}
                   projectName={projectName}
+                  highlightedCabinet={highlightedCabinet}
+                  onToggleHighlightCabinet={(cab) =>
+                    setHighlightedCabinet((prev) =>
+                      prev && prev.trim().toLowerCase() === cab.trim().toLowerCase()
+                        ? null
+                        : cab
+                    )
+                  }
                   panelOrientations={panelOrientations}
                   onPanelOrientationsChange={setPanelOrientations}
                   edgeBanding={settings.edgeBanding}

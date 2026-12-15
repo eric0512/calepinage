@@ -47,6 +47,8 @@ interface CutListManagerProps {
   isCabinetModalOpen?: boolean;
   onOpenCabinetModal?: () => void;
   onCloseCabinetModal?: () => void;
+  highlightedCabinet?: string | null;
+  onToggleHighlightCabinet?: (cabinetName: string) => void;
 }
 
 const COLOR_OPTIONS = [
@@ -228,6 +230,8 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
   isCabinetModalOpen = false,
   onOpenCabinetModal,
   onCloseCabinetModal,
+  highlightedCabinet,
+  onToggleHighlightCabinet,
 }) => {
   const edgeThickness = parseEdgeBandingThickness(edgeBanding);
   const [mounted, setMounted] = useState(false);
@@ -843,10 +847,28 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
                 <div className="px-1 pb-2 border-b border-slate-700/60 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-black tracking-wide flex items-center gap-1.5 min-w-0">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 shadow-sm shadow-amber-500/20 max-w-full">
-                        <Tag className="w-3.5 h-3.5 shrink-0 text-slate-950" />
-                        <span className="truncate">{cab.cabinet}</span>
-                      </span>
+                      {cab.cabinet !== UNASSIGNED_CABINET_LABEL && onToggleHighlightCabinet ? (
+                        <button
+                          type="button"
+                          onClick={() => onToggleHighlightCabinet(cab.cabinet)}
+                          title="Cliquer pour distinguer toutes les pièces de ce caisson dans les plans de coupe"
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm shadow-amber-500/20 max-w-full transition-all cursor-pointer active:scale-95 ${
+                            highlightedCabinet &&
+                            highlightedCabinet.trim().toLowerCase() ===
+                              cab.cabinet.trim().toLowerCase()
+                              ? 'ring-2 ring-white shadow-amber-400/50'
+                              : ''
+                          }`}
+                        >
+                          <Tag className="w-3.5 h-3.5 shrink-0 text-slate-950" />
+                          <span className="truncate">{cab.cabinet}</span>
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 shadow-sm shadow-amber-500/20 max-w-full">
+                          <Tag className="w-3.5 h-3.5 shrink-0 text-slate-950" />
+                          <span className="truncate">{cab.cabinet}</span>
+                        </span>
+                      )}
                     </h3>
                     <div className="flex items-center gap-2 shrink-0">
                       {cab.cabinet !== UNASSIGNED_CABINET_LABEL && (

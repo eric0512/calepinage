@@ -34,6 +34,8 @@ interface CuttingVisualizerProps {
   panelOrientations?: Record<string, 'vertical' | 'horizontal'>;
   onPanelOrientationsChange?: (orientations: Record<string, 'vertical' | 'horizontal'>) => void;
   edgeBanding?: string;
+  highlightedCabinet?: string | null;
+  onToggleHighlightCabinet?: (cabinetName: string) => void;
 }
 
 export const CuttingVisualizer: React.FC<CuttingVisualizerProps> = ({
@@ -43,11 +45,32 @@ export const CuttingVisualizer: React.FC<CuttingVisualizerProps> = ({
   panelOrientations,
   onPanelOrientationsChange,
   edgeBanding,
+  highlightedCabinet,
+  onToggleHighlightCabinet,
 }) => {
   const [hoveredPiece, setHoveredPiece] = useState<PlacedPiece | null>(null);
   const [hoveredOffcut, setHoveredOffcut] = useState<OffcutArea | null>(null);
   const [showPdfMenu, setShowPdfMenu] = useState<boolean>(false);
   const [selectedMaterialFilter, setSelectedMaterialFilter] = useState<string>('all');
+  const [localHighlightedCabinet, setLocalHighlightedCabinet] = useState<string | null>(null);
+
+  const activeHighlightedCabinet =
+    highlightedCabinet !== undefined ? highlightedCabinet : localHighlightedCabinet;
+
+  const handleToggleCabinetHighlight = useCallback(
+    (cabinetName: string) => {
+      if (onToggleHighlightCabinet) {
+        onToggleHighlightCabinet(cabinetName);
+      } else {
+        setLocalHighlightedCabinet((prev) =>
+          prev && prev.trim().toLowerCase() === cabinetName.trim().toLowerCase()
+            ? null
+            : cabinetName
+        );
+      }
+    },
+    [onToggleHighlightCabinet]
+  );
 
   const availablePanelMaterials = useMemo(() => {
     const set = new Set<string>();
@@ -658,6 +681,29 @@ export const CuttingVisualizer: React.FC<CuttingVisualizerProps> = ({
         </div>
       </div>
 
+      {/* Bandeau caisson mis en évidence (si un caisson est cliqué) */}
+      {activeHighlightedCabinet && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs">
+          <div className="flex items-center gap-2 text-amber-200">
+            <span className="w-3 h-3 rounded-sm bg-yellow-300 border border-amber-500 shrink-0" />
+            <span>
+              Pièces mises en évidence :{' '}
+              <strong className="text-amber-300 font-bold">
+                {activeHighlightedCabinet}
+              </strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleToggleCabinetHighlight(activeHighlightedCabinet)}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-semibold transition-colors"
+          >
+            <X className="w-3 h-3" />
+            <span>Tout afficher</span>
+          </button>
+        </div>
+      )}
+
       {/* Affichage des panneaux filtrés */}
       <div className="space-y-6">
         {filteredPanels.map((panel, panelIdx) => {
@@ -679,6 +725,8 @@ export const CuttingVisualizer: React.FC<CuttingVisualizerProps> = ({
                 onResetRotation={() => handleResetPanelRotation(panel.panelIndex)}
                 onToggleOrientation={() => handleRotatePanel(panel.panelIndex, 90)}
                 onOpenFullscreen={() => handleOpenFullscreen(actualPanelIdx)}
+                highlightedCabinet={activeHighlightedCabinet}
+                onToggleHighlightCabinet={handleToggleCabinetHighlight}
               />
             );
           }
@@ -1205,6 +1253,8 @@ interface SinglePanelSVGProps {
   onToggleOrientation?: () => void;
   onOpenFullscreen?: () => void;
   isFullscreen?: boolean;
+  highlightedCabinet?: string | null;
+  onToggleHighlightCabinet?: (cabinetName: string) => void;
 }
 
 const SinglePanelSVG: React.FC<SinglePanelSVGProps> = ({
@@ -1225,6 +1275,8 @@ const SinglePanelSVG: React.FC<SinglePanelSVGProps> = ({
   onToggleOrientation,
   onOpenFullscreen,
   isFullscreen = false,
+  highlightedCabinet = null,
+  onToggleHighlightCabinet,
 }) => {
   const normRot = ((rotationDeg % 360) + 360) % 360;
   const isRotated90or270 = normRot === 90 || normRot === 270;
@@ -1308,13 +1360,47 @@ const SinglePanelSVG: React.FC<SinglePanelSVGProps> = ({
               {panel.panelLength} × {panel.panelWidth} mm ({isPanelVertical ? 'Vertical' : 'Horizontal'} {panelHeightDisplay} × {panelWidthDisplay} mm)
             </span>
             {isMixedPanel ? (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold flex items-center gap-1">
-                <span>🎯 Meubles partagés : {panelCabinets.join(' + ')}</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold flex items-center gap-1 flex-wrap">
+                <span>🎯 Meubles partagés :</span>
+                {panelCabinets.map((cabName, cIdx) => {
+                  const isActiveCab =
+                    highlightedCabinet &&
+                    highlightedCabinet.trim().toLowerCase() ===
+                      cabName.trim().toLowerCase();
+                  return (
+                    <React.Fragment key={cabName}>
+                      {cIdx > 0 && <span className="text-amber-500/70">+</span>}
+                      <button
+                        type="button"
+                        onClick={() => onToggleHighlightCabinet?.(cabName)}
+                        title="Cliquer pour distinguer les pièces de ce caisson sur les plans de coupe"
+                        className={`px-1.5 py-0.5 rounded transition-all cursor-pointer ${
+                          isActiveCab
+                            ? 'bg-amber-400 text-slate-950 font-black shadow-sm'
+                            : 'hover:bg-amber-500/30 underline decoration-amber-400/60'
+                        }`}
+                      >
+                        {cabName}
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
               </span>
             ) : panelCabinets.length === 1 ? (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onToggleHighlightCabinet?.(panelCabinets[0])}
+                title="Cliquer pour distinguer les pièces de ce caisson sur les plans de coupe"
+                className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold flex items-center gap-1 transition-all cursor-pointer ${
+                  highlightedCabinet &&
+                  highlightedCabinet.trim().toLowerCase() ===
+                    panelCabinets[0].trim().toLowerCase()
+                    ? 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-sm'
+                    : 'bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border-indigo-500/30'
+                }`}
+              >
                 <span>Meuble : {panelCabinets[0]}</span>
-              </span>
+              </button>
             ) : null}
           </div>
 
@@ -1614,6 +1700,15 @@ const SinglePanelSVG: React.FC<SinglePanelSVGProps> = ({
                 const isHovered = hoveredPiece?.id === piece.id;
                 const pieceCabinet = getPieceCabinet(piece.name);
                 const piecePart = getPiecePart(piece.name);
+                const hasHighlightFilter = Boolean(
+                  highlightedCabinet && highlightedCabinet.trim() !== ''
+                );
+                const isCabinetHighlighted =
+                  hasHighlightFilter &&
+                  pieceCabinet !== null &&
+                  pieceCabinet.trim().toLowerCase() ===
+                    highlightedCabinet!.trim().toLowerCase();
+                const isDimmedByHighlight = hasHighlightFilter && !isCabinetHighlighted;
                 const hasEdges = hasAnyEdgeBanding(piece.edgeBandingEdges);
                 const edgesLabel = formatEdgesLabel(piece.edgeBandingEdges);
                 const displayEdges = getDisplayEdges(
@@ -1638,7 +1733,8 @@ const SinglePanelSVG: React.FC<SinglePanelSVGProps> = ({
                     onClick={() => setHoveredPiece(piece)}
                     onMouseEnter={() => setHoveredPiece(piece)}
                     onMouseLeave={() => setHoveredPiece(null)}
-                    className="cursor-pointer group"
+                    opacity={isDimmedByHighlight ? 0.22 : 1}
+                    className="cursor-pointer group transition-opacity duration-150"
                   >
                     <title>
                       {pieceCabinet
@@ -1651,10 +1747,18 @@ const SinglePanelSVG: React.FC<SinglePanelSVGProps> = ({
                       y={py}
                       width={pw}
                       height={ph}
-                      fill={toLightColorCss(piece.color)}
-                      fillOpacity={isHovered ? 1 : 0.9}
-                      stroke={isHovered ? '#2563eb' : '#334155'}
-                      strokeWidth={isHovered ? '3' : '1.5'}
+                      fill={isCabinetHighlighted ? '#fef08a' : toLightColorCss(piece.color)}
+                      fillOpacity={isCabinetHighlighted || isHovered ? 1 : 0.9}
+                      stroke={
+                        isCabinetHighlighted
+                          ? '#d97706'
+                          : isHovered
+                            ? '#2563eb'
+                            : '#334155'
+                      }
+                      strokeWidth={
+                        isCabinetHighlighted ? '4.5' : isHovered ? '3' : '1.5'
+                      }
                       rx="3"
                     />
 
