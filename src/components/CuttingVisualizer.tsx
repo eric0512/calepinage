@@ -1018,6 +1018,17 @@ export const CuttingVisualizer: React.FC<CuttingVisualizerProps> = ({
 
                 {/* Contrôles Rotation par tranche de 90°, Zoom & Fermeture */}
                 <div className="flex items-center gap-1.5 shrink-0">
+                  {activeHighlightedCabinet && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleCabinetHighlight(activeHighlightedCabinet)}
+                      title="Tout afficher (retirer la mise en évidence)"
+                      className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px] shadow-sm hover:bg-amber-300 transition-colors"
+                    >
+                      <span>{activeHighlightedCabinet}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
                   <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-xs">
                     <button
                       type="button"
@@ -1140,6 +1151,8 @@ export const CuttingVisualizer: React.FC<CuttingVisualizerProps> = ({
                   onRotatePanel={(delta) => handleRotatePanel(fsPanel.panelIndex, delta)}
                   onResetRotation={() => handleResetPanelRotation(fsPanel.panelIndex)}
                   isFullscreen={true}
+                  highlightedCabinet={activeHighlightedCabinet}
+                  onToggleHighlightCabinet={handleToggleCabinetHighlight}
                 />
               </div>
 
