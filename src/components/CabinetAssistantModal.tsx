@@ -199,7 +199,7 @@ interface GuidedTemplateFields {
   cabinetCount: string; // Nombre de caissons identiques (ex: '1')
   customName: string; // Nom de chaque élément dans la liste de débit (ex: "Caisson Cuisine")
   material: string; // Matière qui va constituer le corps du caisson (ex: "Mela 19mm")
-  hasFeet: boolean; // Présence de pieds sur le caisson
+  hasFeet: '' | 'non' | 'oui'; // Présence de pieds sur le caisson (obligatoire)
   feetHeight: string; // Hauteur du pied en mm (ex: "100")
   hasCheeks: '' | 'sans' | 'avec'; // Présence de joues latérales (obligatoire)
   height: string;
@@ -218,7 +218,7 @@ const EMPTY_GUIDED_FIELDS: GuidedTemplateFields = {
   cabinetCount: '1',
   customName: '',
   material: 'Mela 19mm',
-  hasFeet: false,
+  hasFeet: '',
   feetHeight: '',
   hasCheeks: '',
   height: '',
@@ -299,12 +299,25 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
       );
       return;
     }
+    if (!guidedFields.hasFeet) {
+      setGuidedValidationError(
+        'Le champ « Pieds caisson » est obligatoire. Veuillez sélectionner Oui ou Non.'
+      );
+      return;
+    }
+    if (!compositionState.isFacadesChosen) {
+      setGuidedValidationError(
+        'Le champ « Nombre de façades » est obligatoire. Veuillez choisir 0 ou le nombre de façades.'
+      );
+      return;
+    }
     setGuidedValidationError(null);
     setShowPartsSummaryModal(true);
   };
   const [compositionState, setCompositionState] = useState({
+    isFacadesChosen: false,
     hasFacades: false,
-    facadesCount: 1,
+    facadesCount: 0,
     facadePlacement: 'applique' as 'applique' | 'interieur',
     facadeDirection: undefined as FacadeDirection | undefined,
     facadeGap: 2,
@@ -405,6 +418,15 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
     setGuidedValidationError(null);
     setShowPartsSummaryModal(false);
     setShowCompositionModal(false);
+    setCompositionState((prev) => ({
+      ...prev,
+      isFacadesChosen: false,
+      hasFacades: false,
+      facadesCount: 0,
+      facadeItems: [],
+      hasDrawers: false,
+      drawersCount: 0,
+    }));
     setActiveTab('ai');
     setShowGuidedTemplate(true);
   }, []);
@@ -487,7 +509,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
           c.cabinetCount && c.cabinetCount > 0 ? String(c.cabinetCount) : '1',
         customName: c.name || cabName,
         material: c.material || 'Mela 19mm',
-        hasFeet: Boolean(c.hasFeet),
+        hasFeet: c.hasFeet ? 'oui' : 'non',
         feetHeight: c.feetHeight ? String(c.feetHeight) : '',
         hasCheeks: c.hasCheeks ? 'avec' : 'sans',
         height: c.height ? String(c.height) : '',
@@ -520,6 +542,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
           : 1;
 
       setCompositionState({
+        isFacadesChosen: true,
         hasFacades: !!c.hasFacades,
         facadesCount: compCount,
         facadePlacement: c.facadePlacement || 'applique',
@@ -595,7 +618,8 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
     if (!gf.height.trim() || isNaN(h) || h < 50) return false;
     if (!gf.width.trim() || isNaN(w) || w < 50) return false;
     if (!gf.depth.trim() || isNaN(d) || d < 50) return false;
-    if (gf.hasFeet) {
+    if (!gf.hasFeet) return false;
+    if (gf.hasFeet === 'oui') {
       const fh = parseInt(gf.feetHeight, 10);
       if (!gf.feetHeight.trim() || isNaN(fh) || fh <= 0) return false;
       if (!isNaN(h) && fh >= h) return false;
@@ -631,9 +655,15 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
     };
 
     if (field === 'hasFeet') {
-      const boolVal = Boolean(value === true || value === 'true');
-      nextGf.hasFeet = boolVal;
-      if (!boolVal) {
+      const feetVal = (
+        value === true || value === 'true' || value === 'oui'
+          ? 'oui'
+          : value === false || value === 'false' || value === 'non'
+            ? 'non'
+            : ''
+      ) as '' | 'non' | 'oui';
+      nextGf.hasFeet = feetVal;
+      if (feetVal !== 'oui') {
         nextGf.feetHeight = '';
       }
     } else if (field === 'hasCheeks') {
@@ -718,7 +748,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
         nextGf.topOverhangFront !== '' && !isNaN(ovF) ? ovF : undefined;
       next.backType = (nextGf.backType || '') as BackType;
       next.cabinetCount = !isNaN(cc) && cc > 0 ? cc : 1;
-      if (nextGf.hasFeet) {
+      if (nextGf.hasFeet === 'oui') {
         next.hasFeet = true;
         const fh = parseInt(nextGf.feetHeight, 10);
         next.feetHeight = !isNaN(fh) && fh > 0 ? fh : undefined;
@@ -822,7 +852,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
   // Calcul en direct de la répartition des hauteurs de la façade (jeux et espacements déduits)
   const rawCompoHeight = config.height || parseInt(guidedFields.height, 10) || 0;
   const compoFeetHeight =
-    (config.hasFeet ?? guidedFields.hasFeet)
+    (config.hasFeet ?? guidedFields.hasFeet === 'oui')
       ? config.feetHeight || parseInt(guidedFields.feetHeight, 10) || 0
       : 0;
   const compoHeight =
@@ -1339,7 +1369,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
           : '1',
       customName: preset.config.name || 'Caisson',
       material: preset.config.material || 'Mela 19mm',
-      hasFeet: Boolean(preset.config.hasFeet),
+      hasFeet: preset.config.hasFeet ? 'oui' : 'non',
       feetHeight: preset.config.feetHeight ? String(preset.config.feetHeight) : '',
       hasCheeks: preset.config.hasCheeks ? 'avec' : 'sans',
       height: preset.config.height ? String(preset.config.height) : '',
@@ -1981,9 +2011,11 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                       }
                                     }}
                                     className={`w-full bg-slate-800 border rounded px-2 py-1.5 text-xs font-semibold focus:outline-none focus:border-amber-500 ${
-                                      isEdgeBandingMissing && !isManualEdgeInput
-                                        ? 'border-amber-500/80 text-amber-300'
-                                        : 'border-slate-700 text-amber-300'
+                                      guidedValidationError && isEdgeBandingMissing
+                                        ? 'border-red-500 text-amber-300'
+                                        : isEdgeBandingMissing && !isManualEdgeInput
+                                          ? 'border-amber-500/80 text-amber-300'
+                                          : 'border-slate-700 text-amber-300'
                                     }`}
                                   >
                                     <option value="" disabled>
@@ -2039,19 +2071,30 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                               Pieds caisson <span className="text-amber-400">*</span> :
                             </label>
                             <select
-                              value={guidedFields.hasFeet ? 'true' : 'false'}
-                              onChange={(e) => {
-                                const hasFeet = e.target.value === 'true';
-                                handleGuidedFieldChange('hasFeet', hasFeet, true);
-                              }}
-                              className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 text-white text-xs font-semibold focus:outline-none focus:border-amber-500"
+                              required
+                              value={guidedFields.hasFeet}
+                              onChange={(e) =>
+                                handleGuidedFieldChange(
+                                  'hasFeet',
+                                  e.target.value as '' | 'non' | 'oui',
+                                  true
+                                )
+                              }
+                              className={`w-full bg-slate-800 border rounded px-2 py-1.5 text-white text-xs font-semibold focus:outline-none focus:border-amber-500 ${
+                                guidedValidationError && !guidedFields.hasFeet
+                                  ? 'border-red-500'
+                                  : 'border-slate-700'
+                              }`}
                             >
-                              <option value="false">Non</option>
-                              <option value="true">Oui</option>
+                              <option value="" disabled>
+                                -- Choisir * --
+                              </option>
+                              <option value="non">Non</option>
+                              <option value="oui">Oui</option>
                             </select>
                           </div>
 
-                          {guidedFields.hasFeet && (
+                          {guidedFields.hasFeet === 'oui' && (
                             <div className="w-32 sm:w-36 shrink-0 animate-in fade-in duration-150">
                               <label className="text-[11px] font-semibold text-amber-300 block mb-1 truncate">
                                 Hauteur du pied (mm) <span className="text-amber-400">*</span> :
@@ -2389,15 +2432,26 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                         </div>
                         <div className="flex items-center gap-2">
                           <label className="text-[11px] font-semibold text-slate-300 shrink-0">
-                            Nombre de façades :
+                            Nombre de façades <span className="text-amber-400">*</span> :
                           </label>
                           <select
-                            value={compositionState.hasFacades ? compositionState.facadesCount : 0}
+                            required
+                            value={
+                              compositionState.isFacadesChosen
+                                ? compositionState.hasFacades
+                                  ? compositionState.facadesCount
+                                  : 0
+                                : ''
+                            }
                             onChange={(e) => {
-                              const count = parseInt(e.target.value, 10) || 0;
+                              setGuidedValidationError(null);
+                              const rawVal = e.target.value;
+                              if (rawVal === '') return;
+                              const count = parseInt(rawVal, 10) || 0;
                               if (count === 0) {
                                 setCompositionState((prev) => ({
                                   ...prev,
+                                  isFacadesChosen: true,
                                   hasFacades: false,
                                   facadesCount: 0,
                                   hasDrawers: false,
@@ -2416,6 +2470,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                   const drawers = items.filter((it) => it.type === 'tiroir').length;
                                   return {
                                     ...prev,
+                                    isFacadesChosen: true,
                                     hasFacades: true,
                                     facadesCount: count,
                                     facadeItems: items,
@@ -2425,8 +2480,15 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                 });
                               }
                             }}
-                            className="bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-lg px-2.5 py-1 text-xs text-amber-300 font-bold font-mono cursor-pointer"
+                            className={`bg-slate-800 border focus:border-amber-500 rounded-lg px-2.5 py-1 text-xs text-amber-300 font-bold font-mono cursor-pointer ${
+                              guidedValidationError && !compositionState.isFacadesChosen
+                                ? 'border-red-500'
+                                : 'border-slate-700'
+                            }`}
                           >
+                            <option value="" disabled>
+                              -- Choisir * --
+                            </option>
                             <option value="0">0 (Meuble ouvert sans façade)</option>
                             <option value="1">1 façade</option>
                             <option value="2">2 façades</option>
@@ -2636,7 +2698,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                     </div>
                                   ))}
                                 </div>
-                                {guidedFields.hasFeet &&
+                                {guidedFields.hasFeet === 'oui' &&
                                   parseInt(guidedFields.feetHeight, 10) > 0 && (
                                     <div className="flex items-center justify-between px-3 py-1 rounded-lg bg-slate-900/60 border border-amber-500/20 text-xs font-mono text-amber-300">
                                       <span className="text-[10px] flex items-center gap-1">
@@ -2689,7 +2751,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                     </div>
                                   );
                                 })}
-                                {guidedFields.hasFeet &&
+                                {guidedFields.hasFeet === 'oui' &&
                                   parseInt(guidedFields.feetHeight, 10) > 0 && (
                                     <div className="flex items-center justify-between px-3 py-1 rounded-lg bg-slate-900/60 border border-amber-500/20 text-xs font-mono text-amber-300">
                                       <span className="text-[10px] flex items-center gap-1">
@@ -3108,9 +3170,11 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
                       <span className="text-[11px] text-slate-400">
-                        {isGuidedFormComplete(guidedFields)
+                        {isGuidedFormComplete(guidedFields) &&
+                        !isEdgeBandingMissing &&
+                        compositionState.isFacadesChosen
                           ? '✅ Meuble complet configuré — prêt à être ajouté au projet.'
-                          : 'Remplissez les dimensions et la matière du caisson.'}
+                          : 'Remplissez tous les champs obligatoires (*), dont pieds, bande de champ et nombre de façades.'}
                       </span>
                       <div className="flex items-center gap-2">
                         <button
