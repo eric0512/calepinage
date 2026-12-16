@@ -10,6 +10,7 @@ interface EdgeBandingButtonProps {
   edges?: EdgeBandingEdges;
   onClick: () => void;
   title?: string;
+  isMissing?: boolean;
 }
 
 /**
@@ -20,6 +21,7 @@ export const EdgeBandingButton: React.FC<EdgeBandingButtonProps> = ({
   edges = {},
   onClick,
   title = 'Ouvrir la vue graphique pour sélectionner les chants à plaquer',
+  isMissing = false,
 }) => {
   const activeEdgesCount =
     (edges.top ? 1 : 0) +
@@ -35,7 +37,9 @@ export const EdgeBandingButton: React.FC<EdgeBandingButtonProps> = ({
       className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-medium transition-colors ${
         activeEdgesCount > 0
           ? 'bg-orange-500/15 border-orange-500/60 text-orange-300 hover:bg-orange-500/25'
-          : 'bg-slate-900/90 border-slate-700/80 text-slate-400 hover:border-amber-500/50 hover:text-white'
+          : isMissing
+            ? 'bg-amber-500/15 border-amber-500/80 text-amber-300 hover:bg-amber-500/25 animate-pulse'
+            : 'bg-slate-900/90 border-slate-700/80 text-slate-400 hover:border-amber-500/50 hover:text-white'
       }`}
     >
       <span className="relative inline-block w-4 h-3 bg-slate-800 rounded-[2px] border border-slate-600 shrink-0">
@@ -54,7 +58,9 @@ export const EdgeBandingButton: React.FC<EdgeBandingButtonProps> = ({
       </span>
       <span className="font-mono font-bold">
         {activeEdgesCount === 0
-          ? 'Chants'
+          ? isMissing
+            ? 'Chants *'
+            : '0 ch.'
           : activeEdgesCount === 4
           ? '4 chants'
           : `${activeEdgesCount} ch.`}
@@ -294,6 +300,13 @@ export const EdgeBandingModal: React.FC<EdgeBandingModalProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => onChange({ top: false, bottom: false, left: false, right: false })}
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700"
+            >
+              0 chant
+            </button>
+            <button
+              type="button"
               onClick={() => onChange({ top: true, bottom: true, left: true, right: true })}
               className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold border border-amber-500/40"
             >
@@ -321,7 +334,15 @@ export const EdgeBandingModal: React.FC<EdgeBandingModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              onChange({
+                top: Boolean(edges.top),
+                bottom: Boolean(edges.bottom),
+                left: Boolean(edges.left),
+                right: Boolean(edges.right),
+              });
+              onClose();
+            }}
             className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md flex items-center gap-1.5"
           >
             <Check className="w-4 h-4" />

@@ -1527,6 +1527,15 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
     return calculated.pieces.every((p) => Boolean(p.material && p.material.trim()));
   }, [calculated.pieces]);
 
+  const allPartsHaveEdgesConfigured = useMemo(() => {
+    if (edgeThickness <= 0) return true;
+    if (calculated.pieces.length === 0) return false;
+    return calculated.pieces.every((p) => {
+      const k = p.partId || p.partKey || '';
+      return Boolean(k && config.partEdgeBanding && config.partEdgeBanding[k] !== undefined);
+    });
+  }, [edgeThickness, calculated.pieces, config.partEdgeBanding]);
+
   // Injection des pièces calculées dans la liste de débit (ajout ou mise à jour du caisson)
   const handleInjectPieces = () => {
     if (isEdgeBandingMissing) {
@@ -1542,7 +1551,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
       );
       return;
     }
-    if (!allPartsHaveMaterial) {
+    if (!allPartsHaveMaterial || !allPartsHaveEdgesConfigured) {
       setShowPartsSummaryModal(true);
       return;
     }
@@ -3168,6 +3177,12 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                       )}
                     </div>
 
+                    {guidedValidationError && (
+                      <div className="w-full flex items-center gap-2 p-2.5 rounded-xl bg-red-500/15 border border-red-500/50 text-xs text-red-200 font-semibold">
+                        <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                        <span>{guidedValidationError}</span>
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
                       <span className="text-[11px] text-slate-400">
                         {isGuidedFormComplete(guidedFields) &&
@@ -4506,6 +4521,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                         {edgeThickness > 0 && (
                           <EdgeBandingButton
                             edges={partEdges}
+                            isMissing={!(partEdgeKey && config.partEdgeBanding?.[partEdgeKey] !== undefined)}
                             onClick={() => setEditingPartEdges(part)}
                           />
                         )}
@@ -4716,15 +4732,22 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
             {/* Pied de la fenêtre flottante */}
             <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-950/90 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="text-xs">
-                {allPartsHaveMaterial ? (
-                  <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>Toutes les parties ont une matière sélectionnée.</span>
-                  </span>
-                ) : (
+                {!allPartsHaveMaterial ? (
                   <span className="text-amber-300 font-medium flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
                     <span>Veuillez sélectionner une matière pour chaque partie du caisson.</span>
+                  </span>
+                ) : !allPartsHaveEdgesConfigured ? (
+                  <span className="text-amber-300 font-medium flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+                    <span>
+                      Veuillez saisir les chants (bouton « Chants * ») pour chaque partie du caisson.
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Toutes les parties (matières et chants) sont configurées.</span>
                   </span>
                 )}
               </div>
@@ -4752,7 +4775,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
 
                 <button
                   type="button"
-                  disabled={!allPartsHaveMaterial}
+                  disabled={!allPartsHaveMaterial || !allPartsHaveEdgesConfigured}
                   onClick={() => {
                     const generated = generatePromptFromConfig(calculated.config);
                     setAiPrompt(generated);
@@ -4768,7 +4791,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
 
                 <button
                   type="button"
-                  disabled={!allPartsHaveMaterial}
+                  disabled={!allPartsHaveMaterial || !allPartsHaveEdgesConfigured}
                   onClick={handleInjectPieces}
                   className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs transition-all shadow-md disabled:opacity-40"
                 >
