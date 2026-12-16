@@ -53,7 +53,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   const [activeTab, setActiveTab] = useState<'hub' | 'existing'>('hub');
   const [newProjectName, setNewProjectName] = useState('');
   const [showNewModal, setShowNewModal] = useState(false);
-  const [newProjectMode, setNewProjectMode] = useState<'manual' | 'ai'>('manual');
+  const [newProjectMode, setNewProjectMode] = useState<'manual' | 'ai' | null>(null);
 
   // Paramètres obligatoires à la création avec l'IA : Trait de scie (épaisseur lame) & Bande de champs
   const [kerfInput, setKerfInput] = useState<string>('');
@@ -81,7 +81,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
     new Set([...BASE_EDGE_BANDINGS, ...customEdgeBandings])
   );
 
-  const handleOpenNewModal = (mode: 'manual' | 'ai') => {
+  const handleOpenNewModal = (mode: 'manual' | 'ai' | null = null) => {
     setNewProjectMode(mode);
     setNewProjectName('');
     // Forcer la saisie à vide pour que l'utilisateur choisisse explicitement l'épaisseur de lame et la bande de champs
@@ -154,6 +154,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
 
   const handleStartNew = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newProjectMode) return;
     const name = newProjectName.trim() || 'Nouveau Projet';
 
     if (newProjectMode === 'ai') {
@@ -232,34 +233,28 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
         {activeTab === 'hub' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
             {/* 1. Carte NOUVEAU PROJET */}
-            <div className="bg-slate-900/90 border-2 border-slate-800 hover:border-amber-500/60 rounded-3xl p-6 sm:p-8 transition-all duration-200 shadow-xl hover:shadow-amber-500/10 flex flex-col justify-between gap-6">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 shrink-0 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center transition-all">
-                  <FolderPlus className="w-7 h-7" />
+            <div
+              onClick={() => handleOpenNewModal(null)}
+              className="group cursor-pointer bg-slate-900/90 hover:bg-slate-850 border-2 border-slate-800 hover:border-amber-500/60 rounded-3xl p-6 sm:p-8 transition-all duration-200 shadow-xl hover:shadow-amber-500/10 flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 shrink-0 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center group-hover:scale-105 group-hover:bg-amber-500 group-hover:text-slate-950 transition-all">
+                      <FolderPlus className="w-7 h-7" />
+                    </div>
+                    <h2 className="text-xl font-bold text-white">
+                      Nouveau Projet
+                    </h2>
+                  </div>
                 </div>
-                <h2 className="text-xl font-bold text-white">
-                  Nouveau Projet
-                </h2>
+                <p className="text-xs sm:text-sm text-slate-400">
+                  Démarrer un nouveau projet de découpe avec l&apos;Assistant IA ou en saisie manuelle.
+                </p>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleOpenNewModal('manual')}
-                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 hover:border-amber-500/50 font-bold text-xs sm:text-sm transition-all shadow-sm active:scale-95"
-                >
-                  <Wrench className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Créer manuellement</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenNewModal('ai')}
-                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold text-xs sm:text-sm transition-all shadow-md shadow-amber-900/30 active:scale-95"
-                >
-                  <Sparkles className="w-4 h-4 text-slate-950 shrink-0" />
-                  <span>Créer avec l&apos;IA</span>
-                </button>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400 group-hover:translate-x-1 transition-transform">
+                <span>Créer un nouveau projet</span>
+                <ArrowRight className="w-4 h-4" />
               </div>
             </div>
 
@@ -404,16 +399,66 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                   <h3 className="text-base font-bold text-white">
                     {newProjectMode === 'ai'
                       ? 'Nouveau Projet avec l’IA'
-                      : 'Nouveau Projet Manuel'}
+                      : newProjectMode === 'manual'
+                        ? 'Nouveau Projet Manuel'
+                        : 'Nouveau Projet'}
                   </h3>
                   <p className="text-xs text-slate-400">
                     {newProjectMode === 'ai'
                       ? 'Renseignez les paramètres de coupe puis ouvrez l’Assistant IA'
-                      : 'Nommez votre projet pour démarrer la saisie manuelle'}
+                      : newProjectMode === 'manual'
+                        ? 'Nommez votre projet pour démarrer la saisie manuelle'
+                        : 'Choisissez comment créer ce projet'}
                   </p>
                 </div>
               </div>
 
+              {/* Choix du mode de création : avec l'IA ou en manuel */}
+              <div className="grid grid-cols-2 gap-2.5 mb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewProjectMode('ai');
+                    setModalError(null);
+                  }}
+                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all ${
+                    newProjectMode === 'ai'
+                      ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 border-amber-400 shadow-md'
+                      : 'bg-slate-800/80 hover:bg-slate-800 text-amber-300 border-slate-700 hover:border-amber-500/50'
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>Avec l&apos;IA</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewProjectMode('manual');
+                    setModalError(null);
+                  }}
+                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all ${
+                    newProjectMode === 'manual'
+                      ? 'bg-blue-600 text-white border-blue-400 shadow-md'
+                      : 'bg-slate-800/80 hover:bg-slate-800 text-slate-200 border-slate-700 hover:border-blue-500/50'
+                  }`}
+                >
+                  <Wrench className="w-4 h-4 shrink-0" />
+                  <span>En manuel</span>
+                </button>
+              </div>
+
+              {!newProjectMode ? (
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewModal(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              ) : (
               <form onSubmit={handleStartNew} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
@@ -623,6 +668,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                   </button>
                 </div>
               </form>
+              )}
             </div>
           </div>
         )}
