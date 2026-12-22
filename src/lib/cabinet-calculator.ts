@@ -1178,12 +1178,17 @@ export function calculateCabinetPieces(config: CabinetConfig): CalculatedCabinet
 
   // Conversion en CutItem pour la liste de débit
   const cutItems: CutItem[] = pieces.map((p, idx) => {
-    const partEdges =
-      (p.partId && config.partEdgeBanding?.[p.partId]) ||
-      (p.partKey && config.partEdgeBanding?.[p.partKey]) ||
-      (p.partId === 'topBottom' &&
-        (config.partEdgeBanding?.['top'] || config.partEdgeBanding?.['bottom'])) ||
-      undefined;
+    const isRecessedBackPiece =
+      (p.partKey === 'back' && (backType === 'groove' || backType === 'inset')) ||
+      (Boolean(p.partId?.startsWith('drawer_bottom')) &&
+        (config.drawerBottomType || 'groove') === 'groove');
+    const partEdges = isRecessedBackPiece
+      ? undefined
+      : (p.partId && config.partEdgeBanding?.[p.partId]) ||
+        (p.partKey && config.partEdgeBanding?.[p.partKey]) ||
+        (p.partId === 'topBottom' &&
+          (config.partEdgeBanding?.['top'] || config.partEdgeBanding?.['bottom'])) ||
+        undefined;
     return {
       id: `cabinet-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
       name: p.description,

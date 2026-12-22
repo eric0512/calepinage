@@ -1250,10 +1250,22 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
                                     />
                                   </td>
                                   <td className="py-1.5 sm:py-2 px-1 text-center">
-                                    <EdgeBandingButton
-                                      edges={edges}
-                                      onClick={() => setEditingEdgesItemId(item.id)}
-                                    />
+                                    {item.name.toLowerCase().includes('fond encastr') ||
+                                    (item.name.toLowerCase().includes('fond tiroir') &&
+                                      (item.cabinetConfig?.drawerBottomType || 'groove') ===
+                                        'groove') ? (
+                                      <span
+                                        className="text-[10px] text-slate-500 font-mono"
+                                        title="Fond encastré : pas de bande de chant"
+                                      >
+                                        —
+                                      </span>
+                                    ) : (
+                                      <EdgeBandingButton
+                                        edges={edges}
+                                        onClick={() => setEditingEdgesItemId(item.id)}
+                                      />
+                                    )}
                                   </td>
                                   <td className="py-1.5 sm:py-2 px-1 text-center">
                                     <button

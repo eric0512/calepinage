@@ -1527,14 +1527,34 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
     return calculated.pieces.every((p) => Boolean(p.material && p.material.trim()));
   }, [calculated.pieces]);
 
+  const isPartRecessedBack = useCallback(
+    (part: CabinetPieceCalculation) => {
+      if (
+        part.partKey === 'back' &&
+        (config.backType === 'groove' || config.backType === 'inset')
+      ) {
+        return true;
+      }
+      if (
+        part.partId?.startsWith('drawer_bottom') &&
+        (config.drawerBottomType || 'groove') === 'groove'
+      ) {
+        return true;
+      }
+      return false;
+    },
+    [config.backType, config.drawerBottomType]
+  );
+
   const allPartsHaveEdgesConfigured = useMemo(() => {
     if (edgeThickness <= 0) return true;
     if (calculated.pieces.length === 0) return false;
     return calculated.pieces.every((p) => {
+      if (isPartRecessedBack(p)) return true;
       const k = p.partId || p.partKey || '';
       return Boolean(k && config.partEdgeBanding && config.partEdgeBanding[k] !== undefined);
     });
-  }, [edgeThickness, calculated.pieces, config.partEdgeBanding]);
+  }, [edgeThickness, calculated.pieces, config.partEdgeBanding, isPartRecessedBack]);
 
   // Injection des pièces calculées dans la liste de débit (ajout ou mise à jour du caisson)
   const handleInjectPieces = () => {
@@ -4518,7 +4538,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                         <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
                           Qté : {part.quantity}
                         </span>
-                        {edgeThickness > 0 && (
+                        {edgeThickness > 0 && !isPartRecessedBack(part) && (
                           <EdgeBandingButton
                             edges={partEdges}
                             isMissing={!(partEdgeKey && config.partEdgeBanding?.[partEdgeKey] !== undefined)}
