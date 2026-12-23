@@ -65,6 +65,7 @@ export interface CabinetPieceCalculation {
   drawerIndex?: number;
   drawerSideLength?: number;
   maxDrawerSideLength?: number;
+  drawerGroupChild?: boolean;
 }
 
 export interface CalculatedCabinet {
@@ -1007,15 +1008,24 @@ export function calculateCabinetPieces(config: CabinetConfig): CalculatedCabinet
     }
 
     const mainSidesTotalTh = Math.round(2 * thickness * 10) / 10;
+    const drawerBottomType: DrawerBottomType = config.drawerBottomType || 'groove';
 
-    // Côtés de tiroir : une entrée par tiroir pour permettre une longueur de côté / coulisse distincte par tiroir
+    // Construire pour chaque tiroir le bloc de ses 3 coupes associées (Côtés, Avant/Arrière, Fond)
+    // afin de les regrouper directement sous sa Façade tiroir correspondante
+    const drawerBundlesByFrontH = new Map<number, CabinetPieceCalculation[]>();
+    const unattachedDrawerPieces: CabinetPieceCalculation[] = [];
+
     perDrawerSpecs.forEach(({ index: dIdx, boxH, isCustomHeight, sideLen: dSideLen }) => {
-      const sidesQty = 2 * cabinetCount;
       const hNote = isCustomHeight
         ? ' (hauteur tiroir choisie)'
         : useFrontHeights
           ? ' (hauteur façade - 40 mm)'
           : '';
+      const drawerLabel = dCount > 1 ? `Tiroir ${dIdx + 1}` : '1 tiroir';
+      const drawerSuffix = dCount > 1 ? ` ${dIdx + 1}` : '';
+
+      // 1. Côtés de tiroir
+      const sidesQty = 2 * cabinetCount;
       const sidesPartId = dCount === 1 ? `drawer_sides_${boxH}` : `drawer_sides_${dIdx}`;
       const sidesMat = getPartMat(
         sidesPartId,
@@ -1025,13 +1035,11 @@ export function calculateCabinetPieces(config: CabinetConfig): CalculatedCabinet
         )
       );
       const deducedSlide = Math.floor(dSideLen / 50) * 50;
-      const drawerLabel = dCount > 1 ? `Tiroir ${dIdx + 1}` : '1 tiroir';
-
-      pieces.push({
+      const sidesPiece: CabinetPieceCalculation = {
         partKey: 'drawers',
         partId: sidesPartId,
         role: `Côtés de tiroir (${drawerLabel}, H ${boxH} mm, côté ${dSideLen} mm)`,
-        description: `${config.name} - Côtés tiroir${dCount > 1 ? ` ${dIdx + 1}` : ''}`,
+        description: `${config.name} - Côtés tiroir${drawerSuffix}`,
         formula: `Côté ${dSideLen} mm (coulisse ${deducedSlide} mm) × H ${boxH} mm${hNote} [2 × 1 × ${cabinetCount} = ${sidesQty} pcs]`,
         length: Math.max(dSideLen, boxH),
         width: Math.min(dSideLen, boxH),
@@ -1041,94 +1049,53 @@ export function calculateCabinetPieces(config: CabinetConfig): CalculatedCabinet
         drawerIndex: dIdx,
         drawerSideLength: dSideLen,
         maxDrawerSideLength: maxAllowedSlideLen,
-      });
-    });
+        drawerGroupChild: useFrontHeights,
+      };
 
-    boxGroups.forEach(({ count: n, isCustomHeight }, boxH) => {
-      const frontBackQty = 2 * n * cabinetCount;
-      const hNote = isCustomHeight
-        ? ' (hauteur tiroir choisie)'
-        : useFrontHeights
-          ? ' (hauteur façade - 40 mm)'
-          : '';
-      const sidesPartId = `drawer_sides_${boxH}`;
-      const frontBackPartId = `drawer_front_back_${boxH}`;
-
-      const sidesMat = getPartMat(
-        sidesPartId,
-        getPartMat('drawer_sides', getPartMat('drawers', resolvedDrawerMaterial))
+      // 2. Avant et arrière de tiroir
+      const frontBackQty = 2 * cabinetCount;
+      const frontBackPartId =
+        dCount === 1 ? `drawer_front_back_${boxH}` : `drawer_front_back_${dIdx}`;
+      const frontBackMat = getPartMat(
+        frontBackPartId,
+        getPartMat(
+          `drawer_front_back_${boxH}`,
+          getPartMat('drawer_front_back', getPartMat('drawers', resolvedDrawerMaterial))
+        )
       );
-      // Épaisseur des côtés droit et gauche du caisson tiroir (extraite de la matière des côtés du tiroir ou égale à l'épaisseur du caisson)
       const drawerWallTh = extractThicknessFromMaterialName(sidesMat) || thickness;
       const drawerSidesTotalTh = Math.round(2 * drawerWallTh * 10) / 10;
-      // Largeur avant/arrière = largeur caisson - 2×ép. côtés caisson - 2×ép. coulisses - 2×ép. côtés tiroir
       const drawerInnerW = Math.max(
         50,
         Math.round((drawerOuterW - drawerSidesTotalTh) * 10) / 10
       );
-
       const widthFormulaDesc =
         partitionsCount > 0
           ? `${compartmentW} - ${slidesTotalTh} (2 coulisses) - ${drawerSidesTotalTh} (côtés tiroir) = ${drawerInnerW} mm`
           : `${width} - ${mainSidesTotalTh} (côtés caisson) - ${slidesTotalTh} (2 coulisses) - ${drawerSidesTotalTh} (côtés tiroir) = ${drawerInnerW} mm`;
 
-      // Avant et arrière de bac tiroir
-      pieces.push({
+      const frontBackPiece: CabinetPieceCalculation = {
         partKey: 'drawers',
         partId: frontBackPartId,
-        role: `Avant et arrière de tiroir (${n} tiroir${n > 1 ? 's' : ''}, H ${boxH} mm)`,
-        description: `${config.name} - Avant/Arrière tiroir`,
-        formula: `${widthFormulaDesc} × H ${boxH} mm${hNote} [2 × ${n} × ${cabinetCount} = ${frontBackQty} pcs]`,
+        role: `Avant et arrière de tiroir (${drawerLabel}, H ${boxH} mm)`,
+        description: `${config.name} - Avant/Arrière tiroir${drawerSuffix}`,
+        formula: `${widthFormulaDesc} × H ${boxH} mm${hNote} [2 × 1 × ${cabinetCount} = ${frontBackQty} pcs]`,
         length: Math.max(drawerInnerW, boxH),
         width: Math.min(drawerInnerW, boxH),
         quantity: frontBackQty,
-        material: getPartMat(
-          frontBackPartId,
-          getPartMat('drawer_front_back', getPartMat('drawers', resolvedDrawerMaterial))
-        ),
+        material: frontBackMat,
         color: PIECE_COLORS.drawers,
-      });
-    });
+        drawerGroupChild: useFrontHeights,
+      };
 
-    // Résolution de la matière et de l'épaisseur des parois du tiroir pour le calcul du fond (rainure = 1/3 épaisseur)
-    const anySidesPartId = perDrawerSpecs
-      .map((s) => (dCount === 1 ? `drawer_sides_${s.boxH}` : `drawer_sides_${s.index}`))
-      .concat(Array.from(boxGroups.keys()).map((h) => `drawer_sides_${h}`))
-      .find((id) => config.partMaterials?.[id]);
-    const refSidesMat =
-      (anySidesPartId ? config.partMaterials?.[anySidesPartId] : '') ||
-      getPartMat('drawer_sides', getPartMat('drawers', resolvedDrawerMaterial));
-    const refSidesTh = extractThicknessFromMaterialName(refSidesMat) || thickness;
-
-    const anyFBPartId = Array.from(boxGroups.keys())
-      .map((h) => `drawer_front_back_${h}`)
-      .find((id) => config.partMaterials?.[id]);
-    const refFBMat =
-      (anyFBPartId ? config.partMaterials?.[anyFBPartId] : '') ||
-      getPartMat('drawer_front_back', getPartMat('drawers', resolvedDrawerMaterial));
-    const refFBTh = extractThicknessFromMaterialName(refFBMat) || refSidesTh;
-
-    const refDrawerInnerW = Math.max(
-      50,
-      Math.round((drawerOuterW - 2 * refSidesTh) * 10) / 10
-    );
-
-    const drawerBottomType: DrawerBottomType = config.drawerBottomType || 'groove';
-    // Profondeur de la rainure = 1/3 de l'épaisseur de la matière dans laquelle elle est faite
-    const autoGrooveDepth = Math.round((refSidesTh / 3) * 10) / 10;
-    const grooveDepth =
-      config.drawerGrooveDepth && config.drawerGrooveDepth > 0
-        ? config.drawerGrooveDepth
-        : autoGrooveDepth;
-
-    // Grouper les fonds de tiroir par longueur de côté (si tous identiques -> 1 seule ligne, sinon 1 ligne par longueur distincte)
-    const bottomGroups = new Map<number, number>();
-    perDrawerSpecs.forEach((s) => {
-      bottomGroups.set(s.sideLen, (bottomGroups.get(s.sideLen) || 0) + 1);
-    });
-
-    bottomGroups.forEach((groupDrawerCount, groupSideLen) => {
-      const groupBottomQty = groupDrawerCount * cabinetCount;
+      // 3. Fond de tiroir
+      const fbTh = extractThicknessFromMaterialName(frontBackMat) || drawerWallTh;
+      const autoGrooveDepth = Math.round((drawerWallTh / 3) * 10) / 10;
+      const grooveDepth =
+        config.drawerGrooveDepth && config.drawerGrooveDepth > 0
+          ? config.drawerGrooveDepth
+          : autoGrooveDepth;
+      const bottomQty = 1 * cabinetCount;
       let bottomW: number;
       let bottomD: number;
       let bottomRole: string;
@@ -1136,36 +1103,77 @@ export function calculateCabinetPieces(config: CabinetConfig): CalculatedCabinet
 
       if (drawerBottomType === 'applique') {
         bottomW = Math.max(50, Math.round((drawerOuterW - 2) * 10) / 10);
-        bottomD = Math.max(50, Math.round((groupSideLen - 2) * 10) / 10);
-        bottomRole = `Fond de tiroir en applique (${groupDrawerCount} tiroir${groupDrawerCount > 1 ? 's' : ''}, côté ${groupSideLen} mm, -1 mm/côté)`;
-        bottomFormula = `Applique (-1 mm/côté) : (${drawerOuterW} - 2 = ${bottomW} mm) × (${groupSideLen} - 2 = ${bottomD} mm) [1 × ${groupDrawerCount} × ${cabinetCount} = ${groupBottomQty} pcs]`;
+        bottomD = Math.max(50, Math.round((dSideLen - 2) * 10) / 10);
+        bottomRole = `Fond de tiroir en applique (${drawerLabel}, côté ${dSideLen} mm, -1 mm/côté)`;
+        bottomFormula = `Applique (-1 mm/côté) : (${drawerOuterW} - 2 = ${bottomW} mm) × (${dSideLen} - 2 = ${bottomD} mm) [1 × ${cabinetCount} = ${bottomQty} pcs]`;
       } else {
         const groove2 = Math.round(2 * grooveDepth * 10) / 10;
-        const fb2 = Math.round(2 * refFBTh * 10) / 10;
-        const innerDepth = Math.round((groupSideLen - fb2) * 10) / 10;
-        bottomW = Math.max(50, Math.round((refDrawerInnerW + groove2 - 2) * 10) / 10);
+        const fb2 = Math.round(2 * fbTh * 10) / 10;
+        const innerDepth = Math.round((dSideLen - fb2) * 10) / 10;
+        bottomW = Math.max(50, Math.round((drawerInnerW + groove2 - 2) * 10) / 10);
         bottomD = Math.max(50, Math.round((innerDepth + groove2 - 2) * 10) / 10);
-        bottomRole = `Fond de tiroir encastré (${groupDrawerCount} tiroir${groupDrawerCount > 1 ? 's' : ''}, côté ${groupSideLen} mm, rainure ${grooveDepth} mm = 1/3 ép. ${refSidesTh} mm)`;
-        bottomFormula = `Encastré rainure ${grooveDepth} mm (-1 mm/côté) : (${refDrawerInnerW} + 2×${grooveDepth} - 2 = ${bottomW} mm) × (${groupSideLen} - ${fb2} + 2×${grooveDepth} - 2 = ${bottomD} mm) [1 × ${groupDrawerCount} × ${cabinetCount} = ${groupBottomQty} pcs]`;
+        bottomRole = `Fond de tiroir encastré (${drawerLabel}, côté ${dSideLen} mm, rainure ${grooveDepth} mm = 1/3 ép. ${drawerWallTh} mm)`;
+        bottomFormula = `Encastré rainure ${grooveDepth} mm (-1 mm/côté) : (${drawerInnerW} + 2×${grooveDepth} - 2 = ${bottomW} mm) × (${dSideLen} - ${fb2} + 2×${grooveDepth} - 2 = ${bottomD} mm) [1 × ${cabinetCount} = ${bottomQty} pcs]`;
       }
 
-      const bottomPartId = bottomGroups.size === 1 ? 'drawer_bottom' : `drawer_bottom_${groupSideLen}`;
-      pieces.push({
+      const bottomPartId = dCount === 1 ? 'drawer_bottom' : `drawer_bottom_${dIdx}`;
+      const bottomPiece: CabinetPieceCalculation = {
         partKey: 'drawers',
         partId: bottomPartId,
         role: bottomRole,
-        description: `${config.name} - Fond tiroir`,
+        description: `${config.name} - Fond tiroir${drawerSuffix}`,
         formula: bottomFormula,
         length: Math.max(bottomW, bottomD),
         width: Math.min(bottomW, bottomD),
-        quantity: groupBottomQty,
+        quantity: bottomQty,
         material: getPartMat(
           bottomPartId,
-          getPartMat('drawer_bottom', getPartMat('drawers', resolvedDrawerMaterial))
+          getPartMat(
+            `drawer_bottom_${dSideLen}`,
+            getPartMat('drawer_bottom', getPartMat('drawers', resolvedDrawerMaterial))
+          )
         ),
         color: PIECE_COLORS.drawers,
-      });
+        drawerGroupChild: useFrontHeights,
+      };
+
+      const bundle = [sidesPiece, frontBackPiece, bottomPiece];
+      if (useFrontHeights && drawerSpecsFromFacade[dIdx]) {
+        const frontH = Math.max(
+          FACADE_MIN_HEIGHT,
+          drawerSpecsFromFacade[dIdx].frontHeight || FACADE_MIN_HEIGHT
+        );
+        const existing = drawerBundlesByFrontH.get(frontH) || [];
+        existing.push(...bundle);
+        drawerBundlesByFrontH.set(frontH, existing);
+      } else {
+        unattachedDrawerPieces.push(...bundle);
+      }
     });
+
+    // Insérer chaque groupe de coupes de tiroir juste après sa Façade tiroir correspondante
+    if (drawerBundlesByFrontH.size > 0) {
+      const reordered: CabinetPieceCalculation[] = [];
+      pieces.forEach((p) => {
+        reordered.push(p);
+        if (p.partId && p.partId.startsWith('facade_tiroir_')) {
+          const frontH = parseFloat(p.partId.replace('facade_tiroir_', ''));
+          const matched = drawerBundlesByFrontH.get(frontH);
+          if (matched && matched.length > 0) {
+            reordered.push(...matched);
+            drawerBundlesByFrontH.delete(frontH);
+          }
+        }
+      });
+      drawerBundlesByFrontH.forEach((leftover) => {
+        reordered.push(...leftover);
+      });
+      pieces.length = 0;
+      pieces.push(...reordered);
+    }
+    if (unattachedDrawerPieces.length > 0) {
+      pieces.push(...unattachedDrawerPieces);
+    }
   }
 
   const finalConfig: CabinetConfig = {

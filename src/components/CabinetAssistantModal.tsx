@@ -4524,7 +4524,11 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                 return (
                   <div
                     key={`${part.partId || part.partKey || idx}-${idx}`}
-                    className="p-3.5 rounded-2xl bg-slate-850 border border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      part.drawerGroupChild
+                        ? 'ml-3 sm:ml-6 bg-slate-900/70 border-slate-700/70 border-l-2 border-l-amber-500/60'
+                        : 'bg-slate-850 border-slate-700/80'
+                    }`}
                   >
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
