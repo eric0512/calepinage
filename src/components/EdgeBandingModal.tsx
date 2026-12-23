@@ -269,50 +269,64 @@ export const EdgeBandingModal: React.FC<EdgeBandingModalProps> = ({
           </div>
 
           {/* Raccourcis rapides */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2 border-t border-slate-800 w-full">
-            <button
-              type="button"
-              onClick={() => onChange({ top: false, bottom: false, left: false, right: false })}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700"
-            >
-              Aucun
-            </button>
-            <button
-              type="button"
-              onClick={() => onChange({ top: true, bottom: false, left: false, right: false })}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium border border-slate-700"
-            >
-              1 Longueur
-            </button>
-            <button
-              type="button"
-              onClick={() => onChange({ top: true, bottom: true, left: false, right: false })}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium border border-slate-700"
-            >
-              2 Longueurs
-            </button>
-            <button
-              type="button"
-              onClick={() => onChange({ top: true, bottom: false, left: true, right: false })}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium border border-slate-700"
-            >
-              1 Long. + 1 Larg.
-            </button>
-            <button
-              type="button"
-              onClick={() => onChange({ top: false, bottom: false, left: false, right: false })}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700"
-            >
-              0 chant
-            </button>
-            <button
-              type="button"
-              onClick={() => onChange({ top: true, bottom: true, left: true, right: true })}
-              className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold border border-amber-500/40"
-            >
-              4 chants
-            </button>
-          </div>
+          {(() => {
+            const is1Long = Boolean(edges.top && !edges.bottom && !edges.left && !edges.right);
+            const is2Long = Boolean(edges.top && edges.bottom && !edges.left && !edges.right);
+            const is1L1W = Boolean(edges.top && !edges.bottom && edges.left && !edges.right);
+            const is4Edges = Boolean(edges.top && edges.bottom && edges.left && edges.right);
+            const activeCls =
+              'bg-amber-500 text-slate-950 font-bold border-amber-400 shadow-sm';
+            const idleCls =
+              'bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium border-slate-700';
+
+            return (
+              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2 border-t border-slate-800 w-full">
+                <button
+                  type="button"
+                  onClick={() => onChange({ top: false, bottom: false, left: false, right: false })}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700"
+                >
+                  0 chant
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ top: true, bottom: false, left: false, right: false })}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors ${
+                    is1Long ? activeCls : idleCls
+                  }`}
+                >
+                  1 Longueur
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ top: true, bottom: true, left: false, right: false })}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors ${
+                    is2Long ? activeCls : idleCls
+                  }`}
+                >
+                  2 Longueurs
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ top: true, bottom: false, left: true, right: false })}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors ${
+                    is1L1W ? activeCls : idleCls
+                  }`}
+                >
+                  1 Long. + 1 Larg.
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ top: true, bottom: true, left: true, right: true })}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors ${
+                    is4Edges ? activeCls : idleCls
+                  }`}
+                >
+                  4 chants
+                </button>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Résumé & Validation */}
