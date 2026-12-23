@@ -270,6 +270,11 @@ export const EdgeBandingModal: React.FC<EdgeBandingModalProps> = ({
 
           {/* Raccourcis rapides */}
           {(() => {
+            const is0Edges =
+              edges.top === false &&
+              edges.bottom === false &&
+              edges.left === false &&
+              edges.right === false;
             const is1Long = Boolean(edges.top && !edges.bottom && !edges.left && !edges.right);
             const is2Long = Boolean(edges.top && edges.bottom && !edges.left && !edges.right);
             const is1L1W = Boolean(edges.top && !edges.bottom && edges.left && !edges.right);
@@ -284,7 +289,9 @@ export const EdgeBandingModal: React.FC<EdgeBandingModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onChange({ top: false, bottom: false, left: false, right: false })}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700"
+                  className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors ${
+                    is0Edges ? activeCls : idleCls
+                  }`}
                 >
                   0 chant
                 </button>
