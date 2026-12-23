@@ -34,12 +34,12 @@ export const EdgeBandingButton: React.FC<EdgeBandingButtonProps> = ({
       type="button"
       onClick={onClick}
       title={title}
-      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-medium transition-colors ${
+      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-xl border-2 text-[11px] font-medium transition-colors ${
         activeEdgesCount > 0
-          ? 'bg-orange-500/15 border-orange-500/60 text-orange-300 hover:bg-orange-500/25'
+          ? 'bg-orange-500/15 border-orange-500/70 text-orange-300 hover:bg-orange-500/25'
           : isMissing
             ? 'bg-amber-500/15 border-amber-500/80 text-amber-300 hover:bg-amber-500/25 animate-pulse'
-            : 'bg-slate-900/90 border-slate-700/80 text-slate-400 hover:border-amber-500/50 hover:text-white'
+            : 'bg-emerald-500/10 border-emerald-500/60 text-emerald-300 hover:border-emerald-400 hover:text-white'
       }`}
     >
       <span className="relative inline-block w-4 h-3 bg-slate-800 rounded-[2px] border border-slate-600 shrink-0">

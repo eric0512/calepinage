@@ -4542,13 +4542,18 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                         <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
                           Qté : {part.quantity}
                         </span>
-                        {edgeThickness > 0 && !isPartRecessedBack(part) && (
-                          <EdgeBandingButton
-                            edges={partEdges}
-                            isMissing={!(partEdgeKey && config.partEdgeBanding?.[partEdgeKey] !== undefined)}
-                            onClick={() => setEditingPartEdges(part)}
-                          />
-                        )}
+                        {!isPartRecessedBack(part) &&
+                          (edgeThickness > 0 ? (
+                            <EdgeBandingButton
+                              edges={partEdges}
+                              isMissing={!(partEdgeKey && config.partEdgeBanding?.[partEdgeKey] !== undefined)}
+                              onClick={() => setEditingPartEdges(part)}
+                            />
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 border-slate-600/80 bg-slate-900/90 text-slate-300 text-[11px] font-mono font-bold">
+                              Bande de champ : Aucune (0 mm)
+                            </span>
+                          ))}
                       </div>
                       <div className="text-xs font-mono text-emerald-400 pl-5">
                         Dimensions débit : <strong>{part.length} × {part.width} mm</strong>
