@@ -1248,6 +1248,98 @@ function toLightColorCss(hexColor?: string): string {
   return `rgb(${lr}, ${lg}, ${lb})`;
 }
 
+/**
+ * Dessine une petite flèche orange sur le plan SVG pointant vers un chant à plaquer.
+ */
+function renderSvgEdgeArrow(
+  direction: 'top' | 'bottom' | 'left' | 'right',
+  tipX: number,
+  tipY: number,
+  scaleFactor: number,
+  key: string
+) {
+  const headLen = 11 * scaleFactor;
+  const halfW = 6 * scaleFactor;
+  const stemLen = 13 * scaleFactor;
+  const strokeW = Math.max(2, 3 * scaleFactor);
+  const color = '#ea580c';
+
+  if (direction === 'top') {
+    return (
+      <g key={key} className="pointer-events-none">
+        <line
+          x1={tipX}
+          y1={tipY + headLen + stemLen}
+          x2={tipX}
+          y2={tipY + headLen * 0.7}
+          stroke={color}
+          strokeWidth={strokeW}
+          strokeLinecap="round"
+        />
+        <polygon
+          points={`${tipX},${tipY} ${tipX - halfW},${tipY + headLen} ${tipX + halfW},${tipY + headLen}`}
+          fill={color}
+        />
+      </g>
+    );
+  }
+  if (direction === 'bottom') {
+    return (
+      <g key={key} className="pointer-events-none">
+        <line
+          x1={tipX}
+          y1={tipY - headLen - stemLen}
+          x2={tipX}
+          y2={tipY - headLen * 0.7}
+          stroke={color}
+          strokeWidth={strokeW}
+          strokeLinecap="round"
+        />
+        <polygon
+          points={`${tipX},${tipY} ${tipX - halfW},${tipY - headLen} ${tipX + halfW},${tipY - headLen}`}
+          fill={color}
+        />
+      </g>
+    );
+  }
+  if (direction === 'left') {
+    return (
+      <g key={key} className="pointer-events-none">
+        <line
+          x1={tipX + headLen + stemLen}
+          y1={tipY}
+          x2={tipX + headLen * 0.7}
+          y2={tipY}
+          stroke={color}
+          strokeWidth={strokeW}
+          strokeLinecap="round"
+        />
+        <polygon
+          points={`${tipX},${tipY} ${tipX + headLen},${tipY - halfW} ${tipX + headLen},${tipY + halfW}`}
+          fill={color}
+        />
+      </g>
+    );
+  }
+  return (
+    <g key={key} className="pointer-events-none">
+      <line
+        x1={tipX - headLen - stemLen}
+        y1={tipY}
+        x2={tipX - headLen * 0.7}
+        y2={tipY}
+        stroke={color}
+        strokeWidth={strokeW}
+        strokeLinecap="round"
+      />
+      <polygon
+        points={`${tipX},${tipY} ${tipX - headLen},${tipY - halfW} ${tipX - headLen},${tipY + halfW}`}
+        fill={color}
+      />
+    </g>
+  );
+}
+
 interface SinglePanelSVGProps {
   panel: PanelResult;
   kerf: number;
@@ -1820,6 +1912,52 @@ const SinglePanelSVG: React.FC<SinglePanelSVGProps> = ({
                         strokeLinecap="round"
                       />
                     )}
+
+                    {/* Petites flèches indiquant les chants ayant de la bande de champ (comme sur le PDF, en couleur) */}
+                    {hasEdges &&
+                      (() => {
+                        const arrowScale = Math.min(
+                          1.5,
+                          Math.max(0.55, Math.min(pw, ph) / 160)
+                        );
+                        const arrowTipInset = 7;
+                        return (
+                          <>
+                            {displayEdges.top &&
+                              renderSvgEdgeArrow(
+                                'top',
+                                pw >= 120 ? px + pw * 0.2 : px + pw / 2,
+                                py + arrowTipInset,
+                                arrowScale,
+                                `${piece.id}-arr-top`
+                              )}
+                            {displayEdges.bottom &&
+                              renderSvgEdgeArrow(
+                                'bottom',
+                                px + pw / 2,
+                                py + ph - arrowTipInset,
+                                arrowScale,
+                                `${piece.id}-arr-bottom`
+                              )}
+                            {displayEdges.left &&
+                              renderSvgEdgeArrow(
+                                'left',
+                                px + arrowTipInset,
+                                ph >= 120 ? py + ph * 0.2 : py + ph / 2,
+                                arrowScale,
+                                `${piece.id}-arr-left`
+                              )}
+                            {displayEdges.right &&
+                              renderSvgEdgeArrow(
+                                'right',
+                                px + pw - arrowTipInset,
+                                py + ph / 2,
+                                arrowScale,
+                                `${piece.id}-arr-right`
+                              )}
+                          </>
+                        );
+                      })()}
 
                     {/* Mention texte des chants sur la pièce si espace suffisant */}
                     {hasEdges && pw >= 65 && ph >= 55 && (
