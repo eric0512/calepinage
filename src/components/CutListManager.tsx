@@ -251,7 +251,7 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
 
   // État d'édition des dimensions d'un caisson (verrouillé par défaut tant qu'on n'appuie pas sur le logo)
   const [editingCabinet, setEditingCabinet] = useState<string | null>(null);
-  const [hideFabricatedCabinets, setHideFabricatedCabinets] = useState<boolean>(false);
+  const [hideFabricatedCabinets, setHideFabricatedCabinets] = useState<boolean>(true);
   const [draftCabDims, setDraftCabDims] = useState<{
     height: string;
     width: string;
