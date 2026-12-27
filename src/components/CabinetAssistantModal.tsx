@@ -4647,7 +4647,11 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                   </span>
                                 </div>
                                 <span className="px-2 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-[11px] font-mono font-bold text-amber-300">
-                                  Coulisse : {deducedSlide > 0 ? `${deducedSlide} mm` : '—'}
+                                  Coulisse : {deducedSlide > 0 ? `${deducedSlide} mm` : '—'} • Ép.{' '}
+                                  {config.drawerSlideThickness && config.drawerSlideThickness > 0
+                                    ? config.drawerSlideThickness
+                                    : compositionState.drawerSlideThickness || 13}{' '}
+                                  mm/côté
                                 </span>
                               </div>
                             </div>
