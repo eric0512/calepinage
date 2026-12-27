@@ -76,7 +76,9 @@ export function optimizeCutting(
       (p) => p.material.trim().toLowerCase() === material.toLowerCase()
     );
     const materialItems = cutItems.filter(
-      (i) => i.material.trim().toLowerCase() === material.toLowerCase()
+      (i) =>
+        !i.alreadyCut &&
+        i.material.trim().toLowerCase() === material.toLowerCase()
     );
 
     if (materialItems.length === 0) continue;

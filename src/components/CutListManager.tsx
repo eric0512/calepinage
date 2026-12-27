@@ -1133,6 +1133,12 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
                                 <th className="py-2 px-1 text-center w-10 sm:w-20" title="Sens du fil du bois">
                                   Fil<span className="hidden sm:inline"> du bois</span>
                                 </th>
+                                <th
+                                  className="py-2 px-1 text-center w-12 sm:w-20"
+                                  title="Déjà coupée dans une chute non référencée (conservée dans les calculs de cotes, exclue du plan de coupe)"
+                                >
+                                  Coupée
+                                </th>
                                 <th className="py-2 px-1.5 sm:px-3 text-right w-16 sm:w-20">Actions</th>
                               </tr>
                             </thead>
@@ -1148,7 +1154,11 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
                                 return (
                                 <tr
                                   key={item.id}
-                                  className="hover:bg-slate-750/50 transition-colors group"
+                                  className={`transition-colors group ${
+                                    item.alreadyCut
+                                      ? 'bg-teal-950/20 opacity-65 hover:opacity-90'
+                                      : 'hover:bg-slate-750/50'
+                                  }`}
                                 >
                                   <td className="py-1.5 sm:py-2 px-1.5 sm:px-3 font-mono">
                                     <div className="flex items-center gap-1 sm:gap-1.5">
@@ -1286,6 +1296,33 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
                                     >
                                       <RotateCw className="w-3.5 h-3.5" />
                                       <span className="hidden sm:inline">{item.canRotate ? 'Libre' : 'Fil fixe'}</span>
+                                    </button>
+                                  </td>
+                                  <td className="py-1.5 sm:py-2 px-1 text-center">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleUpdate(item.id, 'alreadyCut', !item.alreadyCut)
+                                      }
+                                      title={
+                                        item.alreadyCut
+                                          ? 'Déjà coupée dans une chute (exclue du plan de coupe, conservée dans les cotes) — cliquer pour réinclure'
+                                          : 'Marquer comme déjà coupée dans une chute non référencée (exclure du plan de coupe)'
+                                      }
+                                      className={`inline-flex items-center justify-center gap-1 h-7 px-1.5 sm:px-2 py-0.5 rounded text-[11px] font-semibold transition-colors ${
+                                        item.alreadyCut
+                                          ? 'bg-teal-500/20 text-teal-300 border border-teal-500/50'
+                                          : 'bg-slate-900 text-slate-400 border border-slate-700 hover:border-teal-500/40 hover:text-teal-300'
+                                      }`}
+                                    >
+                                      {item.alreadyCut ? (
+                                        <>
+                                          <Check className="w-3.5 h-3.5 shrink-0" />
+                                          <span className="hidden sm:inline">Chute</span>
+                                        </>
+                                      ) : (
+                                        <span className="w-3.5 h-3.5 rounded border border-slate-500 inline-block shrink-0" />
+                                      )}
                                     </button>
                                   </td>
                                   <td className="py-1.5 sm:py-2 px-1.5 sm:px-3 text-right">

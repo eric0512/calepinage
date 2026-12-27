@@ -583,6 +583,7 @@ export default function Home() {
 
       const missing: MissingMaterialInfo[] = [];
       itemsToCheck.forEach((it) => {
+        if (it.alreadyCut) return;
         const mat = it.material?.trim();
         if (mat && !availableMats.has(mat.toLowerCase())) {
           const existing = missing.find(

@@ -125,6 +125,7 @@ export interface CutItem {
   color?: string; // Couleur d'identification visuelle
   cabinetConfig?: CabinetConfig; // Configuration et dimensions du caisson associé
   edgeBandingEdges?: EdgeBandingEdges; // Chants sur lesquels il y a de la bande de champs
+  alreadyCut?: boolean; // Déjà coupée dans une chute non référencée (conservée dans les cotes, exclue du plan de coupe)
 }
 
 export interface PlacedPiece {
