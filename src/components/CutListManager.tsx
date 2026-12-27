@@ -21,6 +21,8 @@ import {
   RefreshCw,
   Lock,
   Sparkles,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { CabinetAssistantModal } from '@/components/CabinetAssistantModal';
 import {
@@ -249,6 +251,7 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
 
   // État d'édition des dimensions d'un caisson (verrouillé par défaut tant qu'on n'appuie pas sur le logo)
   const [editingCabinet, setEditingCabinet] = useState<string | null>(null);
+  const [hideFabricatedCabinets, setHideFabricatedCabinets] = useState<boolean>(false);
   const [draftCabDims, setDraftCabDims] = useState<{
     height: string;
     width: string;
@@ -641,7 +644,7 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
   return (
     <div className="bg-slate-800/80 backdrop-blur border border-slate-700 rounded-2xl p-3 sm:p-5 shadow-sm">
       {/* En-tête avec compteur et action Assistant Caisson */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
             <ListPlus className="w-4 h-4" />
@@ -656,7 +659,44 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
           </div>
         </div>
 
-
+        {(() => {
+          const fabricatedCount = cabinetGroups.filter((cab) => {
+            const cabItems = cab.sections.flatMap((s) => s.groups.flatMap((g) => g.items));
+            return (
+              cabItems.length > 0 &&
+              cabItems.every((it) => Boolean(it.cabinetConfig?.isFabricated))
+            );
+          }).length;
+          if (fabricatedCount === 0) return null;
+          return (
+            <button
+              type="button"
+              onClick={() => setHideFabricatedCabinets((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+                hideFabricatedCabinets
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                  : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
+              }`}
+              title={
+                hideFabricatedCabinets
+                  ? 'Afficher les caissons déjà fabriqués dans la liste de débit'
+                  : 'Masquer les caissons déjà fabriqués de la liste de débit'
+              }
+            >
+              {hideFabricatedCabinets ? (
+                <>
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
+                  <span>Afficher fabriqués ({fabricatedCount})</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                  <span>Masquer fabriqués ({fabricatedCount})</span>
+                </>
+              )}
+            </button>
+          );
+        })()}
       </div>
 
       {/* Formulaire d'ajout rapide de pièce */}
@@ -820,11 +860,41 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
         </div>
       ) : (
         <div className="space-y-5">
-          {cabinetGroups.map((cab) => {
+          {cabinetGroups
+            .filter((cab) => {
+              const cabItems = cab.sections.flatMap((s) => s.groups.flatMap((g) => g.items));
+              const isCabFabricated =
+                cabItems.length > 0 &&
+                cabItems.every((it) => Boolean(it.cabinetConfig?.isFabricated));
+              return !(hideFabricatedCabinets && isCabFabricated);
+            })
+            .map((cab) => {
             const isEditingCab = editingCabinet === cab.cabinet;
+            const cabItems = cab.sections.flatMap((s) => s.groups.flatMap((g) => g.items));
+            const isCabFabricated =
+              cabItems.length > 0 &&
+              cabItems.every((it) => Boolean(it.cabinetConfig?.isFabricated));
             const displayH = isEditingCab ? draftCabDims.height : String(cab.config.height);
             const displayW = isEditingCab ? draftCabDims.width : String(cab.config.width);
             const displayD = isEditingCab ? draftCabDims.depth : String(cab.config.depth);
+
+            const handleToggleCabinetFabricated = () => {
+              const cabItemIds = new Set(cabItems.map((it) => it.id));
+              const nextVal = !isCabFabricated;
+              onChange(
+                items.map((it) => {
+                  if (!cabItemIds.has(it.id)) return it;
+                  const baseCfg = it.cabinetConfig || cab.config;
+                  return {
+                    ...it,
+                    cabinetConfig: {
+                      ...baseCfg,
+                      isFabricated: nextVal,
+                    },
+                  };
+                })
+              );
+            };
 
             return (
               <div
@@ -840,7 +910,9 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
                 className={`rounded-2xl border p-2 sm:p-3 space-y-3 transition-colors ${
                   isEditingCab
                     ? 'border-amber-500/70 bg-slate-900/50 shadow-sm'
-                    : 'border-slate-700/70 bg-slate-900/30'
+                    : isCabFabricated
+                      ? 'border-emerald-500/40 bg-emerald-950/15 opacity-75'
+                      : 'border-slate-700/70 bg-slate-900/30'
                 }`}
               >
                 {/* En-tête du meuble : Nom du caisson + Dimensions en dessous avec logo de modification à droite */}
@@ -870,20 +942,39 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
                         </span>
                       )}
                     </h3>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap justify-end">
                       {cab.cabinet !== UNASSIGNED_CABINET_LABEL && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingCabinetInAssistant(cab.cabinet);
-                            onOpenCabinetModal?.();
-                          }}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-bold transition-all shadow-sm active:scale-95"
-                          title="Modifier ce caisson dans l'Assistant IA (dimensions, séparations, étagères, façades, coulisses...)"
-                        >
-                          <Sparkles className="w-3 h-3 text-amber-400" />
-                          <span>Modifier dans l&apos;IA</span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleToggleCabinetFabricated}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-all active:scale-95 ${
+                              isCabFabricated
+                                ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-300'
+                                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+                            }`}
+                            title={
+                              isCabFabricated
+                                ? 'Caisson marqué comme déjà fabriqué (cliquer pour retirer)'
+                                : 'Marquer ce caisson comme déjà fabriqué'
+                            }
+                          >
+                            <Check className="w-3 h-3" />
+                            <span>{isCabFabricated ? 'Fabriqué' : 'À fabriquer'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCabinetInAssistant(cab.cabinet);
+                              onOpenCabinetModal?.();
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-bold transition-all shadow-sm active:scale-95"
+                            title="Modifier ce caisson dans l'Assistant IA (dimensions, séparations, étagères, façades, coulisses...)"
+                          >
+                            <Sparkles className="w-3 h-3 text-amber-400" />
+                            <span>Modifier dans l&apos;IA</span>
+                          </button>
+                        </>
                       )}
                       <span className="text-[11px] text-slate-400 font-mono">
                         {cab.totalQty} pce{cab.totalQty > 1 ? 's' : ''}
