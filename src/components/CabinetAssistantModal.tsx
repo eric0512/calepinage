@@ -1537,7 +1537,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
       }
       if (
         part.partId?.startsWith('drawer_bottom') &&
-        (config.drawerBottomType || 'groove') === 'groove'
+        (config.drawerBottomType || 'groove') !== 'applique'
       ) {
         return true;
       }
@@ -3064,10 +3064,141 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                     </div>
                                   </div>
 
-                                  {/* Options spécifiques si Façade tiroir */}
-                                  {item.type === 'tiroir' && (
-                                    <div className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 space-y-2 animate-in fade-in duration-150">
-                                      {/* Hauteur du bac de tiroir */}
+                                  {/* Sous-rubrique : Construction du caisson de tiroir */}
+                                  {item.type === 'tiroir' && (() => {
+                                    const drawerIdx = compositionState.facadeItems
+                                      .slice(0, idx)
+                                      .filter((it) => it.type === 'tiroir').length;
+                                    const totalDrawersCount = compositionState.facadeItems.filter(
+                                      (it) => it.type === 'tiroir'
+                                    ).length;
+                                    const suggestedBoxH =
+                                      facadeH > 0
+                                        ? Math.max(40, Math.round(facadeH - 40))
+                                        : 0;
+                                    const dVal =
+                                      config.depth || parseInt(guidedFields.depth, 10) || 0;
+                                    const bType =
+                                      config.backType ||
+                                      (guidedFields.backType as BackType) ||
+                                      'none';
+                                    const chosenBackMat =
+                                      config.partMaterials?.['back'] ||
+                                      config.backMaterial ||
+                                      '';
+                                    const bTh =
+                                      bType === 'groove' || bType === 'inset'
+                                        ? extractThicknessFromMaterialName(chosenBackMat) ||
+                                          config.backThickness ||
+                                          8
+                                        : 0;
+                                    const maxSideLen =
+                                      dVal > 0
+                                        ? Math.max(100, Math.floor(dVal - bTh - 10))
+                                        : 600;
+                                    const autoSlideLen =
+                                      dVal > 0
+                                        ? Math.min(
+                                            maxSideLen,
+                                            Math.min(
+                                              600,
+                                              Math.max(
+                                                150,
+                                                Math.floor((dVal - 50) / 50) * 50
+                                              )
+                                            )
+                                          )
+                                        : 350;
+                                    const currentSideLen =
+                                      config.drawerSlideLengths?.[drawerIdx] ??
+                                      compositionState.drawerSlideLength ??
+                                      autoSlideLen;
+                                    const deducedSlideLen =
+                                      currentSideLen >= 50
+                                        ? Math.floor(currentSideLen / 50) * 50
+                                        : 0;
+
+                                    const boxHForKey =
+                                      drawerHVal > 0 ? drawerHVal : suggestedBoxH || 100;
+                                    const sidesKey =
+                                      totalDrawersCount <= 1
+                                        ? `drawer_sides_${boxHForKey}`
+                                        : `drawer_sides_${drawerIdx}`;
+                                    const fbKey =
+                                      totalDrawersCount <= 1
+                                        ? `drawer_front_back_${boxHForKey}`
+                                        : `drawer_front_back_${drawerIdx}`;
+                                    const hasDrawerTopEdge = Boolean(
+                                      config.partEdgeBanding?.[sidesKey]?.top ||
+                                        config.partEdgeBanding?.[fbKey]?.top
+                                    );
+
+                                    const updateDrawerSlideLen = (val: number) => {
+                                      const clamped = Math.max(
+                                        50,
+                                        Math.min(maxSideLen, val)
+                                      );
+                                      setConfig((prev) => {
+                                        const nextArr = [
+                                          ...(prev.drawerSlideLengths || []),
+                                        ];
+                                        nextArr[drawerIdx] = clamped;
+                                        return { ...prev, drawerSlideLengths: nextArr };
+                                      });
+                                    };
+
+                                    const toggleDrawerEdgeBanding = (enable: boolean) => {
+                                      const edgeVal: EdgeBandingEdges = enable
+                                        ? {
+                                            top: true,
+                                            bottom: false,
+                                            left: false,
+                                            right: false,
+                                          }
+                                        : {
+                                            top: false,
+                                            bottom: false,
+                                            left: false,
+                                            right: false,
+                                          };
+                                      setConfig((prev) => ({
+                                        ...prev,
+                                        partEdgeBanding: {
+                                          ...(prev.partEdgeBanding || {}),
+                                          [sidesKey]: edgeVal,
+                                          [fbKey]: edgeVal,
+                                        },
+                                      }));
+                                    };
+
+                                    return (
+                                    <div className="p-2.5 rounded-xl bg-slate-950/85 border border-amber-500/30 space-y-2.5 animate-in fade-in duration-150">
+                                      <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                                        <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1.5">
+                                          <Box className="w-3.5 h-3.5 text-amber-400" />
+                                          <span>Construction du caisson de tiroir</span>
+                                        </span>
+                                        {suggestedBoxH > 0 && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateFacadeItem(idx, {
+                                                drawerHeight: String(suggestedBoxH),
+                                              })
+                                            }
+                                            className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border transition-colors ${
+                                              drawerHVal === suggestedBoxH
+                                                ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                                                : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/40'
+                                            }`}
+                                            title="Appliquer la hauteur proposée en rapport avec la façade (façade - 40 mm)"
+                                          >
+                                            Proposé : {suggestedBoxH} mm (façade - 40)
+                                          </button>
+                                        )}
+                                      </div>
+
+                                      {/* 1. Hauteur du bac de tiroir */}
                                       <div className="space-y-1">
                                         <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
                                           <span className="font-semibold text-amber-300 flex items-center gap-1">
@@ -3133,7 +3264,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                         )}
                                       </div>
 
-                                      {/* Épaisseur des coulisses */}
+                                      {/* 2. Épaisseur des coulisses */}
                                       <div className="flex flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-slate-800/80 text-[10px]">
                                         <span className="font-semibold text-slate-300">
                                           Épaisseur coulisses :
@@ -3155,8 +3286,133 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                           ))}
                                         </div>
                                       </div>
+
+                                      {/* 3. Taille des coulisses / Longueur côté */}
+                                      <div className="space-y-1.5 pt-1.5 border-t border-slate-800/80 text-[10px]">
+                                        <div className="flex flex-wrap items-center justify-between gap-1">
+                                          <span className="font-semibold text-slate-300">
+                                            Taille coulisses / Longueur côté :
+                                          </span>
+                                          <span className="font-mono text-emerald-400">
+                                            Max : {maxSideLen} mm • Coulisse :{' '}
+                                            <strong>
+                                              {deducedSlideLen > 0 ? `${deducedSlideLen} mm` : '—'}
+                                            </strong>
+                                          </span>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1">
+                                          {[250, 300, 350, 400, 450, 500, 550, 600].map((sl) => {
+                                            const disabled = sl > maxSideLen;
+                                            const selected = currentSideLen === sl;
+                                            return (
+                                              <button
+                                                key={`sl-${idx}-${sl}`}
+                                                type="button"
+                                                disabled={disabled}
+                                                onClick={() => updateDrawerSlideLen(sl)}
+                                                className={`px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${
+                                                  disabled
+                                                    ? 'opacity-30 line-through cursor-not-allowed bg-slate-900 text-slate-600'
+                                                    : selected
+                                                    ? 'bg-amber-500 text-slate-950'
+                                                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                                }`}
+                                              >
+                                                {sl}
+                                              </button>
+                                            );
+                                          })}
+                                          <div className="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5">
+                                            <input
+                                              type="number"
+                                              min={50}
+                                              max={maxSideLen}
+                                              value={currentSideLen || ''}
+                                              onChange={(e) => {
+                                                const v = parseInt(e.target.value, 10);
+                                                if (!isNaN(v) && v > 0) updateDrawerSlideLen(v);
+                                              }}
+                                              className="w-12 bg-transparent text-[10px] font-mono font-bold text-amber-300 focus:outline-none text-center"
+                                            />
+                                            <span className="text-[9px] text-slate-400">mm</span>
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      {/* 4. Présence de bande de champ sur le caisson tiroir */}
+                                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-800/80 text-[10px]">
+                                        <span className="font-semibold text-slate-300">
+                                          Bande de champ ({edgeThickness > 0 ? `${edgeThickness} mm` : 'Sans'}) :
+                                        </span>
+                                        <div className="flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            disabled={edgeThickness <= 0}
+                                            onClick={() => toggleDrawerEdgeBanding(false)}
+                                            className={`px-2 py-0.5 rounded font-bold transition-colors ${
+                                              edgeThickness <= 0 || !hasDrawerTopEdge
+                                                ? 'bg-slate-700 text-white'
+                                                : 'bg-slate-800 text-slate-400 hover:text-white'
+                                            }`}
+                                          >
+                                            Sans chant
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={edgeThickness <= 0}
+                                            onClick={() => toggleDrawerEdgeBanding(true)}
+                                            className={`px-2 py-0.5 rounded font-bold transition-colors disabled:opacity-40 ${
+                                              edgeThickness > 0 && hasDrawerTopEdge
+                                                ? 'bg-orange-500 text-slate-950'
+                                                : 'bg-slate-800 text-orange-300 hover:bg-slate-700'
+                                            }`}
+                                            title={
+                                              edgeThickness > 0
+                                                ? 'Appliquer la bande de champ sur le chant haut des côtés et avant/arrière'
+                                                : 'Aucune épaisseur de bande de champ définie sur le projet'
+                                            }
+                                          >
+                                            Chant haut (parois)
+                                          </button>
+                                        </div>
+                                      </div>
+
+                                      {/* 5. Type de fond de tiroir : Encastré avec rainure, Encastré sans rainure, En applique */}
+                                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-800/80 text-[10px]">
+                                        <span className="font-semibold text-slate-300">
+                                          Fond du tiroir :
+                                        </span>
+                                        <div className="flex flex-wrap items-center gap-1">
+                                          {(
+                                            [
+                                              { id: 'groove', label: 'Encastré (avec rainure)' },
+                                              { id: 'inset', label: 'Encastré (sans rainure)' },
+                                              { id: 'applique', label: 'En applique' },
+                                            ] as const
+                                          ).map((opt) => (
+                                            <button
+                                              key={`dbt-${idx}-${opt.id}`}
+                                              type="button"
+                                              onClick={() =>
+                                                setCompositionState((prev) => ({
+                                                  ...prev,
+                                                  drawerBottomType: opt.id,
+                                                }))
+                                              }
+                                              className={`px-2 py-0.5 rounded font-bold transition-colors ${
+                                                compositionState.drawerBottomType === opt.id
+                                                  ? 'bg-amber-500 text-slate-950'
+                                                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                              }`}
+                                            >
+                                              {opt.label}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
                                     </div>
-                                  )}
+                                    );
+                                  })()}
 
                                   {/* Options si Porte */}
                                   {item.type === 'porte' && (

@@ -1106,6 +1106,13 @@ export function calculateCabinetPieces(config: CabinetConfig): CalculatedCabinet
         bottomD = Math.max(50, Math.round((dSideLen - 2) * 10) / 10);
         bottomRole = `Fond de tiroir en applique (${drawerLabel}, côté ${dSideLen} mm, -1 mm/côté)`;
         bottomFormula = `Applique (-1 mm/côté) : (${drawerOuterW} - 2 = ${bottomW} mm) × (${dSideLen} - 2 = ${bottomD} mm) [1 × ${cabinetCount} = ${bottomQty} pcs]`;
+      } else if (drawerBottomType === 'inset') {
+        const fb2 = Math.round(2 * fbTh * 10) / 10;
+        const innerDepth = Math.round((dSideLen - fb2) * 10) / 10;
+        bottomW = Math.max(50, Math.round((drawerInnerW - 2) * 10) / 10);
+        bottomD = Math.max(50, Math.round((innerDepth - 2) * 10) / 10);
+        bottomRole = `Fond de tiroir encastré sans rainure (${drawerLabel}, côté ${dSideLen} mm, -1 mm/côté)`;
+        bottomFormula = `Encastré sans rainure (-1 mm/côté) : (${drawerInnerW} - 2 = ${bottomW} mm) × (${dSideLen} - ${fb2} - 2 = ${bottomD} mm) [1 × ${cabinetCount} = ${bottomQty} pcs]`;
       } else {
         const groove2 = Math.round(2 * grooveDepth * 10) / 10;
         const fb2 = Math.round(2 * fbTh * 10) / 10;
@@ -1189,7 +1196,7 @@ export function calculateCabinetPieces(config: CabinetConfig): CalculatedCabinet
     const isRecessedBackPiece =
       (p.partKey === 'back' && (backType === 'groove' || backType === 'inset')) ||
       (Boolean(p.partId?.startsWith('drawer_bottom')) &&
-        (config.drawerBottomType || 'groove') === 'groove');
+        (config.drawerBottomType || 'groove') !== 'applique');
     const partEdges = isRecessedBackPiece
       ? undefined
       : (p.partId && config.partEdgeBanding?.[p.partId]) ||

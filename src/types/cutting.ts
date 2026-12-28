@@ -45,7 +45,7 @@ export type DoorsType = 'none' | 'one_door' | 'two_doors';
 export type FacadePlacement = 'applique' | 'interieur';
 export type FacadeDirection = 'vertical' | 'horizontal';
 export type FacadeItemType = 'porte' | 'tiroir';
-export type DrawerBottomType = 'applique' | 'groove';
+export type DrawerBottomType = 'applique' | 'groove' | 'inset';
 
 export interface FacadeItem {
   type: FacadeItemType; // Porte ou façade de tiroir

@@ -1353,8 +1353,8 @@ export const CutListManager: React.FC<CutListManagerProps> = ({
                                   <td className="py-1.5 sm:py-2 px-1 text-center">
                                     {item.name.toLowerCase().includes('fond encastr') ||
                                     (item.name.toLowerCase().includes('fond tiroir') &&
-                                      (item.cabinetConfig?.drawerBottomType || 'groove') ===
-                                        'groove') ? (
+                                      (item.cabinetConfig?.drawerBottomType || 'groove') !==
+                                        'applique') ? (
                                       <span
                                         className="text-[10px] text-slate-500 font-mono"
                                         title="Fond encastré : pas de bande de chant"
