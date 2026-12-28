@@ -43,7 +43,7 @@ import {
 } from '@/lib/cabinet-calculator';
 import { getPieceCabinet, getPiecePart, UNASSIGNED_CABINET_LABEL } from '@/lib/piece-labels';
 import { parseEdgeBandingThickness, computeCutDimensions } from '@/lib/edge-banding';
-import type { FacadeItemType, FacadeDirection, DrawerBottomType } from '@/types/cutting';
+import type { FacadeItemType, FacadeDirection, DrawerBottomType, DrawerSidesAssembly } from '@/types/cutting';
 
 /** Composant de façade en cours de saisie (hauteur vide = calcul automatique) */
 interface FacadeDraftItem {
@@ -191,6 +191,7 @@ const EMPTY_CONFIG: CabinetConfig = {
   drawerSlideThickness: 13,
   drawerSlideLength: 0,
   drawerBottomType: 'groove',
+  drawerSidesAssembly: 'applique',
   drawerGrooveDepth: 6,
 };
 
@@ -327,6 +328,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
     drawerSlideThickness: 13,
     drawerSlideLength: 0,
     drawerBottomType: 'groove' as DrawerBottomType,
+    drawerSidesAssembly: 'applique' as DrawerSidesAssembly,
     drawerGrooveDepth: 6,
   });
   const [bulkMaterial, setBulkMaterial] = useState('');
@@ -571,6 +573,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
         drawerSlideThickness: c.drawerSlideThickness ?? 13,
         drawerSlideLength: resolvedEditSlideLen,
         drawerBottomType: c.drawerBottomType || 'groove',
+        drawerSidesAssembly: c.drawerSidesAssembly || 'applique',
         drawerGrooveDepth:
           c.drawerGrooveDepth && c.drawerGrooveDepth > 0
             ? c.drawerGrooveDepth
@@ -818,6 +821,8 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
           drawerSlideThickness: config.drawerSlideThickness || prev.drawerSlideThickness || 13,
           drawerSlideLength: resolvedSlideLen,
           drawerBottomType: config.drawerBottomType || prev.drawerBottomType || 'groove',
+          drawerSidesAssembly:
+            config.drawerSidesAssembly || prev.drawerSidesAssembly || 'applique',
           drawerGrooveDepth:
             config.drawerGrooveDepth && config.drawerGrooveDepth > 0
               ? config.drawerGrooveDepth
@@ -840,6 +845,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
     config.drawerSlideThickness,
     config.drawerSlideLength,
     config.drawerBottomType,
+    config.drawerSidesAssembly,
     config.drawerGrooveDepth,
     config.drawerMaterial,
     config.sidesMaterial,
@@ -1108,6 +1114,8 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
       const isSameSlideThick = prev.drawerSlideThickness === compositionState.drawerSlideThickness;
       const isSameSlideLen = prev.drawerSlideLength === compositionState.drawerSlideLength;
       const isSameBottomType = prev.drawerBottomType === compositionState.drawerBottomType;
+      const isSameSidesAssembly =
+        prev.drawerSidesAssembly === compositionState.drawerSidesAssembly;
       const isSameGroove = prev.drawerGrooveDepth === compositionState.drawerGrooveDepth;
       const isSameDoors = prev.doors === nextDoors;
       const isSameItems = JSON.stringify(prev.facadeItems) === JSON.stringify(facadeItems);
@@ -1123,6 +1131,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
         isSameSlideThick &&
         isSameSlideLen &&
         isSameBottomType &&
+        isSameSidesAssembly &&
         isSameGroove &&
         isSameDoors &&
         isSameItems
@@ -1143,6 +1152,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
         drawerSlideThickness: compositionState.drawerSlideThickness,
         drawerSlideLength: compositionState.drawerSlideLength,
         drawerBottomType: compositionState.drawerBottomType,
+        drawerSidesAssembly: compositionState.drawerSidesAssembly,
         drawerGrooveDepth: compositionState.drawerGrooveDepth,
         doors: nextDoors,
       };
@@ -1193,6 +1203,7 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
       drawerSlideThickness: compositionState.drawerSlideThickness,
       drawerSlideLength: compositionState.drawerSlideLength,
       drawerBottomType: compositionState.drawerBottomType,
+      drawerSidesAssembly: compositionState.drawerSidesAssembly,
       drawerGrooveDepth: compositionState.drawerGrooveDepth,
       doors: compositionState.hasFacades
         ? compositionState.facadesCount >= 2
@@ -3377,7 +3388,46 @@ export const CabinetAssistantModal: React.FC<CabinetAssistantModalProps> = ({
                                         </div>
                                       </div>
 
-                                      {/* 5. Type de fond de tiroir : Encastré avec rainure, Encastré sans rainure, En applique */}
+                                      {/* 5. Côtés droit & gauche : En applique ou Encastrés sur l'avant et l'arrière */}
+                                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-800/80 text-[10px]">
+                                        <span className="font-semibold text-slate-300">
+                                          Côtés droit &amp; gauche :
+                                        </span>
+                                        <div className="flex flex-wrap items-center gap-1">
+                                          {(
+                                            [
+                                              {
+                                                id: 'applique',
+                                                label: 'En applique (sur avant/arrière)',
+                                              },
+                                              {
+                                                id: 'inset',
+                                                label: 'Encastrés (entre avant/arrière)',
+                                              },
+                                            ] as const
+                                          ).map((opt) => (
+                                            <button
+                                              key={`dsa-${idx}-${opt.id}`}
+                                              type="button"
+                                              onClick={() =>
+                                                setCompositionState((prev) => ({
+                                                  ...prev,
+                                                  drawerSidesAssembly: opt.id,
+                                                }))
+                                              }
+                                              className={`px-2 py-0.5 rounded font-bold transition-colors ${
+                                                compositionState.drawerSidesAssembly === opt.id
+                                                  ? 'bg-amber-500 text-slate-950'
+                                                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                              }`}
+                                            >
+                                              {opt.label}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+
+                                      {/* 6. Type de fond de tiroir : Encastré avec rainure, Encastré sans rainure, En applique */}
                                       <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-800/80 text-[10px]">
                                         <span className="font-semibold text-slate-300">
                                           Fond du tiroir :

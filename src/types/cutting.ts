@@ -46,6 +46,7 @@ export type FacadePlacement = 'applique' | 'interieur';
 export type FacadeDirection = 'vertical' | 'horizontal';
 export type FacadeItemType = 'porte' | 'tiroir';
 export type DrawerBottomType = 'applique' | 'groove' | 'inset';
+export type DrawerSidesAssembly = 'applique' | 'inset';
 
 export interface FacadeItem {
   type: FacadeItemType; // Porte ou façade de tiroir
@@ -102,7 +103,8 @@ export interface CabinetConfig {
   drawerSlideThickness?: number; // Épaisseur des coulisses (mm par côté, ex: 13)
   drawerSlideLength?: number; // Longueur des coulisses (mm)
   drawerSlideLengths?: number[]; // Longueur des côtés de tiroir par tiroir (index 0..N-1, mm)
-  drawerBottomType?: DrawerBottomType; // Pose du fond du tiroir : 'applique' ou 'groove' (encastré)
+  drawerBottomType?: DrawerBottomType; // Pose du fond du tiroir : 'applique', 'groove' (encastré rainure) ou 'inset' (encastré sans rainure)
+  drawerSidesAssembly?: DrawerSidesAssembly; // Assemblage des côtés : 'applique' (côtés en applique sur avant/arrière) ou 'inset' (côtés encastrés entre avant/arrière)
   drawerGrooveDepth?: number; // Profondeur de la rainure du fond de tiroir (mm, égale à 1/3 de l'épaisseur de la matière)
   isFabricated?: boolean; // Indique si le caisson est déjà fabriqué
 }
