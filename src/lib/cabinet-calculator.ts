@@ -1123,10 +1123,10 @@ export function calculateCabinetPieces(config: CabinetConfig): CalculatedCabinet
       let bottomFormula: string;
 
       if (drawerBottomType === 'applique') {
-        bottomW = Math.max(50, Math.round((drawerOuterW - 2) * 10) / 10);
-        bottomD = Math.max(50, Math.round((dSideLen - 2) * 10) / 10);
-        bottomRole = `Fond de tiroir en applique (${drawerLabel}, côté ${dSideLen} mm, -1 mm/côté)`;
-        bottomFormula = `Applique (-1 mm/côté) : (${drawerOuterW} - 2 = ${bottomW} mm) × (${dSideLen} - 2 = ${bottomD} mm) [1 × ${cabinetCount} = ${bottomQty} pcs]`;
+        bottomW = Math.max(50, Math.round(drawerOuterW * 10) / 10);
+        bottomD = Math.max(50, Math.round(dSideLen * 10) / 10);
+        bottomRole = `Fond de tiroir en applique (${drawerLabel}, côté ${dSideLen} mm, à fleur)`;
+        bottomFormula = `Applique (à fleur) : ${bottomW} mm × ${bottomD} mm [1 × ${cabinetCount} = ${bottomQty} pcs]`;
       } else if (drawerBottomType === 'inset') {
         const fb2 = Math.round(2 * fbTh * 10) / 10;
         const innerDepth = Math.round((dSideLen - fb2) * 10) / 10;
