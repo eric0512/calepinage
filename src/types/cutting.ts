@@ -3,6 +3,7 @@ export interface SavedProject {
   name: string;
   description?: string;
   owner?: string;
+  archived?: boolean;
   updatedAt: string;
   settings: CutSettings;
   stockPanels: StockPanel[];
@@ -15,6 +16,7 @@ export interface CutSettings {
   minOffcutLength: number; // Longueur min pour chute réutilisable en mm (ex: 200)
   edgeBanding?: string; // Bande de chant / champs (ex: "Sans", "1mm", "2mm", "3mm", "0.8mm")
   owner?: string; // Propriétaire du projet (ex: "Éric", "Christophe")
+  archived?: boolean; // Indique si le projet terminé est archivé
 }
 
 export interface StockPanel {

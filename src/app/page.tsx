@@ -766,6 +766,24 @@ export default function Home() {
     );
   }, [savedProjects, activeUser]);
 
+  // Archiver ou restaurer un projet terminé
+  const handleArchiveProject = useCallback(
+    async (projectId: string, archived: boolean) => {
+      const target = savedProjects.find((p) => p.id === projectId);
+      if (!target) return;
+      const updatedProject: SavedProject = {
+        ...target,
+        archived,
+        settings: { ...target.settings, archived },
+      };
+      setSavedProjects((prev) =>
+        prev.map((p) => (p.id === projectId ? updatedProject : p))
+      );
+      await saveProjectToCloud(updatedProject);
+    },
+    [savedProjects]
+  );
+
   // SI LA VUE ACTIVE EST LE HUB (ACCUEIL)
   if (currentView === 'hub') {
     return (
@@ -775,6 +793,7 @@ export default function Home() {
           onOpenProject={handleOpenProject}
           onCreateNewProject={handleCreateNewProject}
           onDeleteProject={handleDeleteProject}
+          onArchiveProject={handleArchiveProject}
           activeUser={activeUser}
           usersList={usersList}
           onSwitchUser={handleSwitchUser}

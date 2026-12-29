@@ -61,6 +61,7 @@ function mapDbToProject(row: DbCuttingProject): SavedProject {
     name: row.name,
     description: row.description,
     owner: row.settings?.owner,
+    archived: Boolean(row.settings?.archived),
     updatedAt: row.updated_at,
     settings: row.settings,
     stockPanels: row.stock_panels,
@@ -70,11 +71,16 @@ function mapDbToProject(row: DbCuttingProject): SavedProject {
 
 function mapProjectToDb(p: SavedProject): DbCuttingProject {
   const owner = p.owner || p.settings?.owner;
+  const archived = Boolean(p.archived ?? p.settings?.archived);
   return {
     id: p.id,
     name: p.name,
     description: p.description,
-    settings: owner ? { ...p.settings, owner } : p.settings,
+    settings: {
+      ...p.settings,
+      ...(owner ? { owner } : {}),
+      archived,
+    },
     stock_panels: p.stockPanels,
     cut_items: p.cutItems,
     updated_at: new Date().toISOString(),

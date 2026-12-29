@@ -16,6 +16,8 @@ import {
   Disc,
   Layers,
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { UserSelector } from '@/components/UserSelector';
@@ -33,6 +35,7 @@ interface ProjectHubProps {
     initialSettings?: Partial<CutSettings>
   ) => void;
   onDeleteProject: (projectId: string) => void;
+  onArchiveProject?: (projectId: string, archived: boolean) => void;
   isCloudConnected?: boolean;
   activeUser: string;
   usersList: string[];
@@ -45,13 +48,24 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   onOpenProject,
   onCreateNewProject,
   onDeleteProject,
+  onArchiveProject,
   activeUser,
   usersList,
   onSwitchUser,
   onAddUser,
 }) => {
   const [activeTab, setActiveTab] = useState<'hub' | 'existing'>('hub');
+  const [showArchivedList, setShowArchivedList] = useState<boolean>(false);
+  const [projectToArchive, setProjectToArchive] = useState<SavedProject | null>(null);
   const [newProjectName, setNewProjectName] = useState('');
+
+  const activeProjects = savedProjects.filter(
+    (p) => !p.archived && !p.settings?.archived
+  );
+  const archivedProjects = savedProjects.filter((p) =>
+    Boolean(p.archived || p.settings?.archived)
+  );
+  const displayedProjects = showArchivedList ? archivedProjects : activeProjects;
   const [showNewModal, setShowNewModal] = useState(false);
   const [newProjectMode, setNewProjectMode] = useState<'manual' | 'ai' | null>(null);
 
@@ -273,9 +287,16 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                       Projets Existants
                     </h2>
                   </div>
-                  <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 shrink-0">
-                    {savedProjects.length} disponible(s)
-                  </span>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                      {activeProjects.length} disponible(s)
+                    </span>
+                    {archivedProjects.length > 0 && (
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {archivedProjects.length} archivé(s)
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                   Reprendre un débit sauvegardé précédemment ou choisir parmi
@@ -287,8 +308,8 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
         ) : (
           /* Vue Liste des Projets Existants */
           <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl">
-            <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-800">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-800">
+              <div className="flex items-center gap-3 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setActiveTab('hub')}
@@ -297,34 +318,68 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                   ← Retour
                 </button>
                 <h2 className="text-lg font-bold text-white">
-                  Sélectionner un Projet Existant
+                  {showArchivedList ? 'Projets Archivés' : 'Sélectionner un Projet Existant'}
                 </h2>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleOpenNewModal('manual')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs transition-colors shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Nouveau</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center bg-slate-950 rounded-xl p-0.5 border border-slate-800 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setShowArchivedList(false)}
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                      !showArchivedList
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    En cours ({activeProjects.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowArchivedList(true)}
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition-colors flex items-center gap-1 ${
+                      showArchivedList
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Archive className="w-3 h-3" />
+                    <span>Archivés ({archivedProjects.length})</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenNewModal(null)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs transition-colors shadow-sm"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Nouveau</span>
+                </button>
+              </div>
             </div>
 
-            {savedProjects.length === 0 ? (
+            {displayedProjects.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-xs">
                 <FolderOpen className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-                <p>Aucun projet enregistré pour le moment.</p>
-                <button
-                  onClick={() => handleOpenNewModal('manual')}
-                  className="mt-3 text-amber-400 hover:underline font-semibold"
-                >
-                  Créer un premier projet vierge
-                </button>
+                <p>
+                  {showArchivedList
+                    ? 'Aucun projet archivé pour le moment.'
+                    : 'Aucun projet en cours pour le moment.'}
+                </p>
+                {!showArchivedList && (
+                  <button
+                    onClick={() => handleOpenNewModal(null)}
+                    className="mt-3 text-amber-400 hover:underline font-semibold"
+                  >
+                    Créer un premier projet vierge
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
-                {savedProjects.map((project) => (
+                {displayedProjects.map((project) => (
                   <div
                     key={project.id}
                     className="bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700 rounded-2xl px-4 py-3 transition-all flex items-center justify-between gap-3 group"
@@ -338,15 +393,48 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                           Modèle
                         </span>
                       )}
+                      {showArchivedList && (
+                        <span className="text-[10px] text-slate-300 bg-slate-800 px-2 py-0.5 rounded-full border border-slate-700 shrink-0">
+                          Archivé
+                        </span>
+                      )}
                     </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0 text-xs">
+                    <div className="flex items-center gap-2 shrink-0 text-xs">
                       <span className="text-[11px] text-slate-400 flex items-center gap-1 whitespace-nowrap">
                         <Calendar className="w-3.5 h-3.5 text-slate-500" />
                         {new Date(project.updatedAt).toLocaleDateString(
                           'fr-FR'
                         )}
                       </span>
+
+                      {onArchiveProject &&
+                        (showArchivedList ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onArchiveProject(project.id, false);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 font-semibold text-xs transition-colors flex items-center gap-1 whitespace-nowrap"
+                            title="Restaurer ce projet dans les projets en cours"
+                          >
+                            <ArchiveRestore className="w-3.5 h-3.5" />
+                            <span>Restaurer</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setProjectToArchive(project);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-amber-500/15 transition-colors"
+                            title="Archiver ce projet terminé"
+                          >
+                            <Archive className="w-4 h-4" />
+                          </button>
+                        ))}
 
                       {/* Bouton supprimer */}
                       <button
@@ -380,6 +468,63 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Modal de confirmation avant archivage */}
+        {projectToArchive && onArchiveProject && (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setProjectToArchive(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="modal-box bg-slate-900 border border-amber-500/40 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <Archive className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    Archiver ce projet ?
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Le projet terminé sera déplacé dans les archives.
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Voulez-vous archiver le projet{' '}
+                <strong className="text-amber-300">&laquo; {projectToArchive.name} &raquo;</strong> ?
+                Vous pourrez le consulter et le restaurer à tout moment depuis l&apos;onglet{' '}
+                <strong>Archivés</strong>.
+              </p>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setProjectToArchive(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onArchiveProject(projectToArchive.id, true);
+                    setProjectToArchive(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors flex items-center gap-1.5 shadow-md"
+                >
+                  <Archive className="w-3.5 h-3.5" />
+                  <span>Confirmer l&apos;archivage</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
